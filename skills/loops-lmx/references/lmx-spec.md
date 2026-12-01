@@ -431,7 +431,7 @@ LMX variables use braced expressions with explicit namespaces.
 | `{contact.firstName}` | Contact property / merge tag | Campaign and workflow email messages |
 | `{event.planName}` | Event property | Workflow email messages |
 | `{data.resetLink}` | Transactional data variable | Transactional email messages |
-| `{system.company_name}` | System variable | Footer content (see below) |
+| `{system.unsubscribe_link}` | System variable | All email messages and footers |
 
 Use explicit namespaces in LMX. The prefix tells Loops which data source to resolve at send time.
 
