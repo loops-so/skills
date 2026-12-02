@@ -1358,21 +1358,6 @@ Use the returned `emailAssetId` as `{emailAssetId}` to finalize after the `PUT` 
 
 Returns `400` if the upload id is missing or the uploaded file has an unsupported content type. Returns `404` if the upload is not found.
 
-### Feedback
-
-```
-POST /v1/feedback
-```
-
-Sends a report to the Loops team. Show the report to the user and send it only if they agree.
-
-- Body: `{ "details": "<what you tried, the error text, and the result you expected>" }`
-- One report for each problem. No contact data or API keys in `details`.
-- Add `"notifyWhenAvailable": true` only when connected through the Loops MCP server with OAuth and the user agrees to an email when it ships. API-key requests can't be notified.
-- Returns 201 with `{ message, notify }`. Tell the user what `message` says.
-- Each team can send 20 reports in 24 hours, then 429.
-- Docs: https://loops.so/docs/support
-
 ### Webhooks
 
 Loops POSTs events to your configured endpoint when contacts, email sends, and engagement change. Configure one URL in **Settings -> Webhooks**. Docs: https://loops.so/docs/webhooks

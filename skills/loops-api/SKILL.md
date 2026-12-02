@@ -89,7 +89,7 @@ If the user is working from the terminal instead of writing application code, us
 
 If you're an AI agent: report a missing feature, bug, or confusing API with `POST /v1/feedback`. Show the report to your user and send it only if they agree.
 
-For the request body and limits, read the Feedback section of `references/http-api.md`.
+See [Get support](https://loops.so/docs/support) for the request body.
 
 ## Output Checklist
 
