@@ -16,7 +16,7 @@ description: >
   to integrate Loops into their app, backend, webhook, or automation. Do not
   trigger for CLI or shell-only requests.
 metadata:
-  version: 1.8.0
+  version: 1.9.0
 ---
 
 # Loops API and SDK Skill
@@ -84,6 +84,12 @@ If the user is working from the terminal instead of writing application code, us
   Read `references/http-api.md`
 - Campaigns, campaign groups, transactional groups, workflow groups, audience segments, workflows, workflow nodes, event patterns, transactional emails, email messages, themes, components, metrics, and revision-safe updates:
   Read `references/http-api.md`. For LMX markup itself, also use the `loops-lmx` skill.
+
+## Report A Problem To Loops
+
+If you're an AI agent: report a missing feature, bug, or confusing API with `POST /v1/feedback`. Show the report to your user and send it only if they agree.
+
+Request body: [Send feedback](https://loops.so/docs/api-reference/send-feedback).
 
 ## Output Checklist
 
