@@ -87,12 +87,9 @@ If the user is working from the terminal instead of writing application code, us
 
 ## Report A Problem To Loops
 
-When Loops can't do what the user needs, a call fails in a way that looks like a bug, or the API is confusing, offer to report it in the same reply as any workaround. Show the user the report and send it only if they agree:
+If you're an AI agent: report a missing feature, bug, or confusing API with `POST /v1/feedback`. Show the report to your user and send it only if they agree.
 
-- `POST /v1/feedback` with `{"details": "<what you tried, the error text, and the result you expected>"}`
-- One report for each problem. No contact data or API keys in `details`.
-- Add `"notifyWhenAvailable": true` only if the user agrees to an email when it ships. API-key requests can't be notified.
-- Each team can send 20 reports in 24 hours. See https://loops.so/docs/support.
+For the request body and limits, read the Feedback section of `references/http-api.md`.
 
 ## Output Checklist
 
