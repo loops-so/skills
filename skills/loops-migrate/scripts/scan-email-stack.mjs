@@ -29,6 +29,24 @@ const providerDefinitions = [
 			/(?:from\s+|require\(\s*|import\(\s*)["']@aws-sdk\/client-ses(?:v2)?["']|new SES(?:v2)?Client\b|boto3\.client\(\s*["']ses["']/gi,
 	},
 	{
+		provider: "Customer.io",
+		packagePatterns: [/^customerio(?:-node)?$/],
+		sourcePattern:
+			/(?:from\s+|require\(\s*|import(?:\s+|\(\s*))[\"']customerio-node[\"']|\b(?:from|import)\s+customerio\b|\b(?:track|api)\.customer\.io\b/gi,
+	},
+	{
+		provider: "Mailchimp Transactional",
+		packagePatterns: [/^@mailchimp\/mailchimp_transactional$/, /^(?:mailchimp_transactional|mandrill)$/],
+		sourcePattern:
+			/(?:from\s+|require\(\s*|import(?:\s+|\(\s*))[\"'](?:@mailchimp\/mailchimp_transactional|mailchimp_transactional|mandrill)[\"']|\b(?:from|import)\s+(?:mailchimp_transactional|mandrill)\b|\bmandrillapp\.com\b/gi,
+	},
+	{
+		provider: "Mailchimp Marketing",
+		packagePatterns: [/^@mailchimp\/mailchimp_marketing$/, /^mailchimp_marketing$/],
+		sourcePattern:
+			/(?:from\s+|require\(\s*|import(?:\s+|\(\s*))[\"'](?:@mailchimp\/mailchimp_marketing|mailchimp_marketing)[\"']|\b(?:from|import)\s+mailchimp_marketing\b/gi,
+	},
+	{
 		provider: "Mailgun",
 		packagePatterns: [/^mailgun(?:\.js|-js)?$/, /^mailgun3$/, /^mailgun\/mailgun-php$/],
 		sourcePattern:
@@ -111,6 +129,38 @@ const sendPatterns = [
 	{ kind: "SMTP send", pattern: /\.(?:send_message|sendmail)\s*\(/g },
 	{ kind: "event call", pattern: /\b(?:sendEvent|events\.send)\s*\(/g },
 ];
+
+const providerClientPatterns = [
+	{
+		kind: "provider client call",
+		pattern: /\.(?:send|send_email|sendEmail\w*|messages\.send\w*|contacts\.(?:create|update|upsert|add)|identify|track)\s*\(/g,
+	},
+	{
+		kind: "provider client call",
+		pattern: /(?:\.request|\bfetch)\s*\(\s*(?:\{[^{}]*?\burl["']?\s*:\s*)?["'\x60][^"'\x60\r\n]*?\b(?:contacts|marketing|lists|messages)\b[^"'\x60\r\n]*?["'\x60]/gi,
+	},
+];
+
+const callbackRoutePattern =
+	/\.\s*(?:post|get|put|patch|delete|all|use|route|api_route|add_api_route|add_url_rule)\s*\(\s*(?:path\s*=\s*)?["']([^"'\r\n]+)["']/gi;
+const nextApiFilePattern = /(?:^|\/)(?:pages\/api\/.+|app\/api\/(?:.*\/)?route)\.[cm]?[jt]sx?$/i;
+const nextApiHandlerPattern = /\bexport\s+(?:default\b|(?:async\s+)?function\s+(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b|const\s+(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s*=)/g;
+const callbackSignalPattern =
+	/(?:from\s+|require\(\s*|import(?:\s+|\(\s*))["']svix["']|\b(?:from|import)\s+svix\b|\b(?:x-cio-signature|x-twilio-email-event-webhook-signature|x-postmark-signature|x-mandrill-signature)\b/gi;
+
+const callbackProviderNames = new Set([
+	...providerDefinitions.map(({ provider }) => provider.toLowerCase().replace(/[^a-z0-9]/g, "")),
+	"ses", "smtp", "nodemailer", "mandrill", "mailchimp",
+]);
+
+const isCallbackPath = (path) => {
+	if (/webhooks?/i.test(path)) return true;
+	if (!/\bevents\b/i.test(path.replaceAll("_", "-"))) return false;
+	return path.toLowerCase().split(/[\\/]/).some((segment) =>
+		callbackProviderNames.has(segment.replace(/\.[cm]?[jt]sx?$/, "").replace(/[^a-z0-9]/g, "")) ||
+		segment.split(/[-_.]/).some((part) => callbackProviderNames.has(part)),
+	);
+};
 
 const authEmailPatterns = [
 	{
@@ -295,6 +345,7 @@ const collectMatches = (text, patterns, file, keyName) => {
 	for (const definition of patterns) {
 		definition.pattern.lastIndex = 0;
 		for (const match of text.matchAll(definition.pattern)) {
+			if (definition.include && !definition.include(match)) continue;
 			starts ??= lineStarts(text);
 			matches.push({
 				[keyName]: definition[keyName],
@@ -427,6 +478,24 @@ for (const file of files) {
 	const fileSendCandidates = isSourceFile
 		? collectMatches(text, sendPatterns, file, "kind")
 		: [];
+	if (isSourceFile) {
+		const callbackPath = isCallbackPath(file);
+		const callbackPatterns = [
+			{ kind: "provider callback", pattern: callbackSignalPattern },
+			{
+				kind: "provider callback",
+				pattern: callbackRoutePattern,
+				include: (match) => callbackPath || isCallbackPath(match[1]),
+			},
+		];
+		if (callbackPath && nextApiFilePattern.test(file)) {
+			callbackPatterns.push({ kind: "provider callback", pattern: nextApiHandlerPattern });
+		}
+		fileSendCandidates.push(...collectMatches(text, callbackPatterns, file, "kind"));
+		if (fileProviderReferences.length > 0) {
+			fileSendCandidates.push(...collectMatches(text, providerClientPatterns, file, "kind"));
+		}
+	}
 	const fileAuthEmailReferences = isSourceFile
 		? collectMatches(text, authEmailPatterns, file, "kind")
 		: [];
