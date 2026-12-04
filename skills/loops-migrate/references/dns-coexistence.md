@@ -4,9 +4,8 @@ Load this for the sending-domain follow-up. The agent writes the checklist; DNS 
 
 ## Before adding Loops records
 
-1. List the current records for the domain and its subdomains: `TXT` at the root and at any return-path or bounce subdomain, every `*._domainkey` record, `_dmarc`, and any `MX` on a sending subdomain.
-2. Mark the records that belong to the source by DKIM selector, return-path subdomain, and `CNAME` targets or SPF `include:` values on the provider's domain. Confirm in the source's domain settings when ownership is unclear.
-3. Copy the exact Loops records from the Loops domain settings. Never guess Loops record names or values.
+1. List the domain's `TXT`, `*._domainkey`, `_dmarc`, and sending-subdomain `MX` records, and mark the source's by DKIM selector, return-path subdomain, and `CNAME` targets or SPF `include:` values on the provider's domain. Confirm in the source's domain settings when ownership is unclear.
+2. Copy the exact Loops records from the Loops domain settings. Never guess Loops record names or values.
 
 ## Adding Loops next to the source
 

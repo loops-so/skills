@@ -11,23 +11,12 @@ Importing writes live contacts and can trigger contact-added or list-subscribed 
 3. A global opt-out, hard bounce, complaint, or manual suppression becomes `subscribed: false`. Never send `subscribed: true` during an import.
 4. Send `mailingLists: { "<id>": true }` only for a list the contact is opted into at the source and has not opted out of in Loops. A list-level opt-out becomes `"<id>": false`, not global `subscribed: false`. A `true` value re-subscribes a contact to that list.
 5. For a contact that already exists in Loops, read it with `GET /v1/contacts/find` first and never loosen its consent: keep `subscribed: false` and list opt-outs.
-6. Do not collapse temporary failures into opt-outs, and do not turn a product notification preference into global suppression.
-7. Match on `userId` when the application has one, otherwise on email.
-8. Read source data with a read-only key the user supplies. Print counts, never keys or contact rows.
+6. Do not collapse temporary failures into opt-outs.
+7. Read source data with a read-only key the user supplies. Print counts, never keys or contact rows.
 
 ## Find the source data
 
-Check the source's current API reference or export feature for each item; do not rely on remembered endpoints.
-
-| Need | What to look for |
-| --- | --- |
-| Contacts | A contacts, members, or people list or export |
-| Consent | Per-contact subscription status, opt-in status, and when it was given |
-| List membership | Lists, groups, topics, or unsubscribe groups, including per-list opt-outs |
-| Suppressions | Bounce, complaint, invalid-address, and manual suppression lists, with their scope (global, per stream, per group) |
-| Custom fields | Fields or tags used for personalization or targeting |
-
-When contacts live only in the application database, consent comes from the application's own records.
+From the source's current API reference or export (not remembered endpoints), export contacts, per-contact consent and when it was given, list or topic membership with per-list opt-outs, suppressions with their scope (global, per stream, per group), and fields used for personalization. When contacts live only in the application database, consent comes from the application's own records.
 
 ## Write path
 
