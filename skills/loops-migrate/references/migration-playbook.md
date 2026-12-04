@@ -136,7 +136,7 @@ Use an explicit source topic name when one exists. When the source has one gener
 
 #### Email type
 
-- Specific user action, security, receipt, invitation, or product notification: transactional.
+- Specific user action, security, receipt, invitation, or product notification: transactional, also when delayed.
 - Delayed, scheduled, onboarding, activation, retention, churn-prevention, win-back, cancellation-offer, or other lifecycle behavior: event-triggered workflow, even when its first email sends immediately.
 - One-off or broad audience send: campaign.
 - Source marketing/unsubscribe category: preserve it with a mailing list and associate the workflow or campaign with that list.
@@ -172,12 +172,16 @@ Map:
 - dynamic subject, from, reply-to, CC, or BCC to data variables in the email-message fields
 - provider attachments to Loops attachments only after attachment access is confirmed
 - provider response errors to the existing application error contract
+- a provider batch call to one transactional send per recipient, each with its own `Idempotency-Key`, within the API rate limit
+- caller-built HTML or text bodies to `{data.*}` variables for the parts that vary, changing the call site to pass them
 
 Do not add recipients to the marketing audience unless the source behavior and consent model justify `addToAudience`.
 
 ### Delayed, scheduled, or lifecycle email
 
 Prefer an event-triggered workflow when the source provider schedules a send, when application code implements a delay, or when a lifecycle sequence can move out of the request path.
+
+Exception: delayed operational email that must reach every recipient regardless of marketing consent, such as a security alert, billing notice, or receipt, stays transactional. Keep the delay in the application's existing job queue or scheduler, or add one. Workflow emails skip unsubscribed contacts and carry an unsubscribe link, and the triggering event creates a Loops contact.
 
 Typical migration:
 
@@ -217,6 +221,8 @@ Map stable application user IDs to `userId` where available. Preserve:
 - notification preferences that are narrower than global email consent
 
 Do not convert a product notification preference into global suppression. Do not re-subscribe suppressed contacts unless explicitly authorized.
+
+Routine contact updates leave `subscribed` and `mailingLists` out unless the user just opted in or out; `true` re-subscribes a contact who unsubscribed in Loops. When the application stores its own unsubscribe flag, write `contact.unsubscribed` and `contact.mailingList.unsubscribed` back to it with a Loops webhook.
 
 ### Templates and presentation
 

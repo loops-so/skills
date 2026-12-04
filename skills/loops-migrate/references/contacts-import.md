@@ -7,7 +7,7 @@ Importing writes live contacts and can trigger contact-added or list-subscribed 
 ## Consent rules
 
 1. Export subscription state and suppressions with the contacts. Never import a list without them.
-2. Mark a contact subscribed only when the source or the application records marketing consent. Everyone else is imported with `subscribed: false` or left out; transactional email still reaches contacts who are not subscribed.
+2. Mark a contact subscribed only when the source or the application records marketing consent. Everyone else is imported with `subscribed: false` or not imported, because a new contact without `subscribed` defaults to subscribed; transactional email still reaches contacts who are not subscribed.
 3. A global opt-out, hard bounce, complaint, or manual suppression becomes `subscribed: false`. Never send `subscribed: true` during an import.
 4. Send `mailingLists: { "<id>": true }` only for a list the contact is opted into at the source and has not opted out of in Loops. A list-level opt-out becomes `"<id>": false`, not global `subscribed: false`. A `true` value re-subscribes a contact to that list.
 5. For a contact that already exists in Loops, read it with `GET /v1/contacts/find` first and never loosen its consent: keep `subscribed: false` and list opt-outs.
