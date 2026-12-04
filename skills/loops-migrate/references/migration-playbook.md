@@ -173,7 +173,7 @@ Map:
 - provider attachments to Loops attachments only after attachment access is confirmed
 - provider response errors to the existing application error contract
 - a provider batch call to one transactional send per recipient, each with its own `Idempotency-Key`, within the API rate limit
-- caller-built HTML or text bodies to `{data.*}` variables for the parts that vary, changing the call site to pass them
+- caller-built bodies to structured `{data.*}` fields, with `<For>` for repeated items, changing the call site to pass them; do not pass markup in a variable
 
 Do not add recipients to the marketing audience unless the source behavior and consent model justify `addToAudience`.
 
@@ -181,7 +181,7 @@ Do not add recipients to the marketing audience unless the source behavior and c
 
 Prefer an event-triggered workflow when the source provider schedules a send, when application code implements a delay, or when a lifecycle sequence can move out of the request path.
 
-Exception: delayed operational email that must reach every recipient regardless of marketing consent, such as a security alert, billing notice, or receipt, stays transactional. Keep the delay in the application's existing job queue or scheduler, or add one. Workflow emails skip unsubscribed contacts and carry an unsubscribe link, and the triggering event creates a Loops contact.
+Exception: delayed operational email that must reach every recipient regardless of marketing consent, such as a security alert, billing notice, or receipt, stays transactional. Keep the delay in the application's existing job queue or scheduler, or add a durable one; an in-process timer loses the email on restart. Workflow emails skip unsubscribed contacts and carry an unsubscribe link, and the triggering event creates a Loops contact.
 
 Typical migration:
 
