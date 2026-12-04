@@ -21,32 +21,73 @@ if (!existsSync(root)) {
 	throw new Error(`Repository root does not exist: ${root}`);
 }
 
-const providerPackages = [
-	{ provider: "Amazon SES", pattern: /^@aws-sdk\/client-sesv2?$/ },
-	{ provider: "Mailgun", pattern: /^mailgun(?:\.js|-js)?$/ },
-	{ provider: "MailerSend", pattern: /^mailersend$/ },
-	{ provider: "Nodemailer or SMTP", pattern: /^nodemailer$/ },
-	{ provider: "Postmark", pattern: /^postmark$/ },
-	{ provider: "Resend", pattern: /^resend$/ },
-	{ provider: "SendGrid", pattern: /^@sendgrid\// },
-	{ provider: "SparkPost", pattern: /^sparkpost$/ },
+const providerDefinitions = [
+	{
+		provider: "Amazon SES",
+		packagePatterns: [/^@aws-sdk\/client-ses(?:v2)?$/],
+		sourcePattern:
+			/(?:from\s+|require\(\s*|import\(\s*)["']@aws-sdk\/client-ses(?:v2)?["']|new SES(?:v2)?Client\b|boto3\.client\(\s*["']ses["']/gi,
+	},
+	{
+		provider: "Mailgun",
+		packagePatterns: [/^mailgun(?:\.js|-js)?$/, /^mailgun3$/, /^mailgun\/mailgun-php$/],
+		sourcePattern:
+			/(?:from\s+|require\(\s*|import\(\s*)["']mailgun(?:\.js|-js)?["']|\b(?:import|from)\s+mailgun\b|api\.mailgun\.net/gi,
+	},
+	{
+		provider: "MailerSend",
+		packagePatterns: [/^mailersend$/, /^mailersend\/mailersend$/],
+		sourcePattern:
+			/(?:from\s+|require\(\s*|import\(\s*)["']mailersend["']|\b(?:import|from)\s+mailersend\b|api\.mailersend\.com/gi,
+	},
+	{
+		provider: "Nodemailer or SMTP",
+		packagePatterns: [/^nodemailer$/],
+		sourcePattern:
+			/(?:from\s+|require\(\s*|import\(\s*)["']nodemailer["']|\b(?:import|from)\s+(?:nodemailer|smtplib)\b|\bsmtplib\.SMTP(?:_SSL)?\s*\(|createTransport\s*\(|\bsmtp:\/\//gi,
+	},
+	{
+		provider: "Postmark",
+		packagePatterns: [/^postmark$/, /^postmarker$/, /^wildbit\/postmark-php$/],
+		sourcePattern:
+			/(?:from\s+|require\(\s*|import\(\s*)["']postmark["']|\b(?:import|from)\s+postmark(?:er)?\b|api\.postmarkapp\.com/gi,
+	},
+	{
+		provider: "Resend",
+		packagePatterns: [/^resend$/, /^resend\/resend-php$/],
+		sourcePattern:
+			/(?:from\s+|require\(\s*|import\(\s*)["']resend["']|\bimport\s+resend\b|\bfrom\s+resend(?:\.|\s)|api\.resend\.com|new Resend\s*\(/gi,
+	},
+	{
+		provider: "SendGrid",
+		packagePatterns: [/^@sendgrid\//, /^sendgrid$/, /^sendgrid\/sendgrid$/, /^github\.com\/sendgrid\/sendgrid-go$/],
+		sourcePattern:
+			/(?:from\s+|require\(\s*|import\(\s*)["']@sendgrid\/[^"']+["']|\b(?:import|from)\s+sendgrid\b|api\.sendgrid\.com/gi,
+	},
+	{
+		provider: "SparkPost",
+		packagePatterns: [/^sparkpost$/, /^sparkpost\/sparkpost$/],
+		sourcePattern:
+			/(?:from\s+|require\(\s*|import\(\s*)["']sparkpost["']|\b(?:import|from)\s+sparkpost\b|api\.sparkpostapp\.com|api\.sparkpost\.com/gi,
+	},
 ];
+
+const providerPackages = providerDefinitions.flatMap((definition) =>
+	definition.packagePatterns.map((pattern) => ({
+		provider: definition.provider,
+		pattern,
+	})),
+);
 
 const rendererPackages = [
 	{ renderer: "MJML", pattern: /^mjml(?:-|$)/ },
 	{ renderer: "React Email", pattern: /^@react-email\/|^react-email$/ },
 ];
 
-const providerSourcePatterns = [
-	{ provider: "Amazon SES", pattern: /(?:from\s+|require\(\s*|import\(\s*)["']@aws-sdk\/client-sesv?2?["']|new SESv?2?Client\b/gi },
-	{ provider: "Mailgun", pattern: /(?:from\s+|require\(\s*|import\(\s*)["']mailgun(?:\.js|-js)?["']|\b(?:import|from)\s+mailgun\b|api\.mailgun\.net/gi },
-	{ provider: "MailerSend", pattern: /(?:from\s+|require\(\s*|import\(\s*)["']mailersend["']|\b(?:import|from)\s+mailersend\b|api\.mailersend\.com/gi },
-	{ provider: "Nodemailer or SMTP", pattern: /(?:from\s+|require\(\s*|import\(\s*)["']nodemailer["']|\b(?:import|from)\s+nodemailer\b|createTransport\s*\(|\bsmtp:\/\//gi },
-	{ provider: "Postmark", pattern: /(?:from\s+|require\(\s*|import\(\s*)["']postmark["']|\b(?:import|from)\s+postmark\b|api\.postmarkapp\.com/gi },
-	{ provider: "Resend", pattern: /(?:from\s+|require\(\s*|import\(\s*)["']resend["']|\bimport\s+resend\b|\bfrom\s+resend(?:\.|\s)|api\.resend\.com|new Resend\s*\(/gi },
-	{ provider: "SendGrid", pattern: /(?:from\s+|require\(\s*|import\(\s*)["']@sendgrid\/[^"']+["']|\b(?:import|from)\s+sendgrid\b|api\.sendgrid\.com/gi },
-	{ provider: "SparkPost", pattern: /(?:from\s+|require\(\s*|import\(\s*)["']sparkpost["']|\b(?:import|from)\s+sparkpost\b|api\.sparkpost\.com/gi },
-];
+const providerSourcePatterns = providerDefinitions.map((definition) => ({
+	provider: definition.provider,
+	pattern: definition.sourcePattern,
+}));
 
 const featurePatterns = [
 	{ feature: "attachments", pattern: /\battachments?\b/gi },
@@ -66,31 +107,57 @@ const featurePatterns = [
 const sendPatterns = [
 	{ kind: "helper call", pattern: /\b(?:sendEmail|sendMail|sendTransactionalEmail)\s*\(/g },
 	{ kind: "provider method", pattern: /\.(?:emails\.send|sendEmail|sendMail|messages\.send|messages\.create)\s*\(/g },
+	{ kind: "sender adapter", pattern: /\b(?:emailSender|emailClient|mailClient|mailer|transport|transporter)\s*\.\s*send\s*\(/gi },
+	{ kind: "SMTP send", pattern: /\.(?:send_message|sendmail)\s*\(/g },
 	{ kind: "event call", pattern: /\b(?:sendEvent|events\.send)\s*\(/g },
 ];
 
-const textExtensions = new Set([
+const authEmailPatterns = [
+	{
+		kind: "auth email",
+		pattern:
+			/\b(?:emailVerification|verificationEmail|passwordReset|passwordResetEmail|resetPasswordEmail|magicLinkEmail|getEmailContentFn|(?:Get)?(?:PasswordReset|Verification|MagicLink)EmailContent(?:Fn)?)\b/gi,
+	},
+];
+
+const emailAdapterPatterns = [
+	{
+		kind: "framework email adapter",
+		pattern:
+			/\b(?:EmailSender|defaultFrom)\b|\bprovider\s*:\s*["'](?:Dummy|SMTP|SendGrid|Mailgun)["']/g,
+	},
+];
+
+const sourceExtensions = new Set([
 	".cjs",
 	".cs",
-	".env",
+	".diff",
 	".go",
-	".html",
 	".java",
 	".js",
 	".jsx",
-	".json",
 	".kt",
-	".md",
 	".mjs",
-	".mjml",
+	".patch",
 	".php",
 	".py",
 	".rb",
 	".rs",
 	".sh",
-	".toml",
+	".svelte",
 	".ts",
 	".tsx",
+	".vue",
+]);
+
+const textExtensions = new Set([
+	...sourceExtensions,
+	".env",
+	".html",
+	".json",
+	".md",
+	".mjml",
+	".toml",
 	".xml",
 	".yaml",
 	".yml",
@@ -107,13 +174,18 @@ const manifestNames = new Set([
 
 const ignoredDirectories = new Set([
 	".git",
+	".cache",
+	".direnv",
 	".next",
 	".output",
 	".turbo",
+	".venv",
+	".yarn",
 	"build",
 	"coverage",
 	"dist",
 	"node_modules",
+	"Pods",
 	"target",
 	"vendor",
 ]);
@@ -123,6 +195,31 @@ const runGit = (args) =>
 		encoding: "utf8",
 		stdio: ["ignore", "pipe", "ignore"],
 	}).trim();
+
+const isEnvironmentFile = (fileName) => /^\.env(?:\.|$)/.test(fileName);
+
+let physicalFiles;
+const listPhysicalFiles = () => {
+	if (physicalFiles) return physicalFiles;
+	physicalFiles = [];
+	const walk = (directory, prefix = "") => {
+		let entries;
+		try {
+			entries = readdirSync(directory, { withFileTypes: true });
+		} catch {
+			return;
+		}
+		for (const entry of entries) {
+			if (entry.isDirectory() && ignoredDirectories.has(entry.name)) continue;
+			const relativePath = join(prefix, entry.name);
+			const absolutePath = join(directory, entry.name);
+			if (entry.isDirectory()) walk(absolutePath, relativePath);
+			else if (entry.isFile()) physicalFiles.push(relativePath);
+		}
+	};
+	walk(root);
+	return physicalFiles;
+};
 
 const listRepositoryFiles = () => {
 	try {
@@ -138,21 +235,38 @@ const listRepositoryFiles = () => {
 				"--exclude-standard",
 			],
 			{ encoding: "utf8" },
+			);
+			return output.split("\0").filter(Boolean);
+		} catch {
+			return listPhysicalFiles();
+		}
+};
+
+const listEnvironmentFiles = () => {
+	try {
+		const output = execFileSync(
+			"git",
+			[
+				"-C",
+				root,
+				"ls-files",
+				"-z",
+				"--others",
+				"--ignored",
+				"--exclude-standard",
+				"--",
+				":(glob).env",
+				":(glob).env.*",
+				":(glob)**/.env",
+				":(glob)**/.env.*",
+			],
+			{ encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
 		);
 		return output.split("\0").filter(Boolean);
 	} catch {
-		const files = [];
-		const walk = (directory, prefix = "") => {
-			for (const entry of readdirSync(directory, { withFileTypes: true })) {
-				if (entry.isDirectory() && ignoredDirectories.has(entry.name)) continue;
-				const relativePath = join(prefix, entry.name);
-				const absolutePath = join(directory, entry.name);
-				if (entry.isDirectory()) walk(absolutePath, relativePath);
-				else if (entry.isFile()) files.push(relativePath);
-			}
-		};
-		walk(root);
-		return files;
+		return listPhysicalFiles().filter((file) =>
+			isEnvironmentFile(basename(file)),
+		);
 	}
 };
 
@@ -192,7 +306,44 @@ const collectMatches = (text, patterns, file, keyName) => {
 	return matches;
 };
 
-const files = listRepositoryFiles().filter(
+const manifestDependencies = (fileName, text) => {
+	if (fileName === "package.json" || fileName === "composer.json") {
+		try {
+			const manifest = JSON.parse(text);
+			const sections =
+				fileName === "package.json"
+					? [
+							"dependencies",
+							"devDependencies",
+							"peerDependencies",
+							"optionalDependencies",
+						]
+					: ["require", "require-dev"];
+			return sections.flatMap((section) =>
+				Object.entries(manifest[section] ?? {}).map(([packageName, version]) => ({
+					packageName,
+					version,
+					section,
+				})),
+			);
+		} catch {
+			return [];
+		}
+	}
+
+	const tokens = new Set(
+		text.match(/(?:@?[A-Za-z0-9][A-Za-z0-9._-]*)(?:\/[A-Za-z0-9][A-Za-z0-9._/-]*)?/g) ?? [],
+	);
+	return [...tokens].map((packageName) => ({
+		packageName,
+		version: null,
+		section: "manifest",
+	}));
+};
+
+const files = [
+	...new Set([...listRepositoryFiles(), ...listEnvironmentFiles()]),
+].filter(
 	(file) =>
 		!file
 			.split(/[\\/]/)
@@ -202,8 +353,11 @@ const packageMatches = [];
 const rendererMatches = [];
 const providerReferences = [];
 const sendCandidates = [];
+const authEmailReferences = [];
+const emailAdapterReferences = [];
 const featureSignals = [];
 const templateCandidates = [];
+const environmentFiles = [];
 const environmentVariables = new Set();
 const configurationReferences = [];
 const fileLineCounts = new Map();
@@ -220,7 +374,8 @@ for (const file of files) {
 
 	const extension = extname(file).toLowerCase();
 	const fileName = basename(file);
-	if (!textExtensions.has(extension) && !manifestNames.has(fileName)) continue;
+	const environmentFile = isEnvironmentFile(fileName);
+	if (!environmentFile && !textExtensions.has(extension) && !manifestNames.has(fileName)) continue;
 
 	let text;
 	try {
@@ -235,59 +390,66 @@ for (const file of files) {
 			: text.split(/\r?\n/).length - (text.endsWith("\n") ? 1 : 0),
 	);
 
-	if (fileName === "package.json") {
-		try {
-			const manifest = JSON.parse(text);
-			for (const section of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]) {
-				for (const [packageName, version] of Object.entries(manifest[section] ?? {})) {
-					for (const definition of providerPackages) {
-						if (definition.pattern.test(packageName)) {
-							packageMatches.push({
-								provider: definition.provider,
-								package: packageName,
-								version,
-								section,
-								file,
-							});
-						}
-					}
-					for (const definition of rendererPackages) {
-						if (definition.pattern.test(packageName)) {
-							rendererMatches.push({
-								renderer: definition.renderer,
-								package: packageName,
-								version,
-								section,
-								file,
-							});
-						}
-					}
+	if (manifestNames.has(fileName)) {
+		for (const { packageName, version, section } of manifestDependencies(
+			fileName,
+			text,
+		)) {
+			for (const definition of providerPackages) {
+				if (definition.pattern.test(packageName)) {
+					packageMatches.push({
+						provider: definition.provider,
+						package: packageName,
+						version,
+						section,
+						file,
+					});
 				}
 			}
-		} catch {
-			// Keep scanning malformed or commented manifests as text.
+			for (const definition of rendererPackages) {
+				if (definition.pattern.test(packageName)) {
+					rendererMatches.push({
+						renderer: definition.renderer,
+						package: packageName,
+						version,
+						section,
+						file,
+					});
+				}
+			}
 		}
 	}
 
-	const fileProviderReferences = collectMatches(
-		text,
-		providerSourcePatterns,
-		file,
-		"provider",
-	);
-	const fileSendCandidates = collectMatches(text, sendPatterns, file, "kind");
+	const isSourceFile = sourceExtensions.has(extension);
+	const fileProviderReferences = isSourceFile
+		? collectMatches(text, providerSourcePatterns, file, "provider")
+		: [];
+	const fileSendCandidates = isSourceFile
+		? collectMatches(text, sendPatterns, file, "kind")
+		: [];
+	const fileAuthEmailReferences = isSourceFile
+		? collectMatches(text, authEmailPatterns, file, "kind")
+		: [];
+	const fileEmailAdapterReferences = isSourceFile
+		? collectMatches(text, emailAdapterPatterns, file, "kind")
+		: [];
 	providerReferences.push(...fileProviderReferences);
 	sendCandidates.push(...fileSendCandidates);
+	authEmailReferences.push(...fileAuthEmailReferences);
+	emailAdapterReferences.push(...fileEmailAdapterReferences);
+	if (environmentFile) environmentFiles.push(file);
 
 	let hasProviderConfiguration = false;
+	let starts;
 	for (const match of text.matchAll(
-		/\b(?:LOOPS|RESEND|POSTMARK|SENDGRID|MAILGUN|MAILERSEND|SPARKPOST|SMTP|AWS_SES|SES)_[A-Z0-9_]+\b/g,
+		/\b(?:LOOPS|RESEND|POSTMARK|SENDGRID|MAILGUN|MAILERSEND|SPARKPOST|SMTP|AWS_SES|SES|EMAIL|MAIL)_[A-Z0-9_]+\b/g,
 	)) {
+		starts ??= lineStarts(text);
 		environmentVariables.add(match[0]);
 		configurationReferences.push({
 			name: match[0],
 			file,
-			line: lineNumberAt(lineStarts(text), match.index),
+			line: lineNumberAt(starts, match.index),
 		});
 		hasProviderConfiguration = true;
 	}
@@ -313,8 +475,11 @@ for (const file of files) {
 	}
 
 	const structuralEmailFile =
-		fileProviderReferences.length > 0 ||
-		hasProviderConfiguration ||
+			fileProviderReferences.length > 0 ||
+			fileAuthEmailReferences.length > 0 ||
+			fileEmailAdapterReferences.length > 0 ||
+			(hasProviderConfiguration &&
+				(isSourceFile || environmentFile || isManifest)) ||
 		reactEmail ||
 		mjml ||
 		htmlTemplate ||
@@ -354,6 +519,16 @@ const dedupedProviderReferences = dedupe(providerReferences, [
 	"line",
 ]);
 const dedupedSendCandidates = dedupe(sendCandidates, ["kind", "file", "line"]);
+const dedupedAuthEmailReferences = dedupe(authEmailReferences, [
+	"kind",
+	"file",
+	"line",
+]);
+const dedupedEmailAdapterReferences = dedupe(emailAdapterReferences, [
+	"kind",
+	"file",
+	"line",
+]);
 const dedupedConfigurationReferences = dedupe(configurationReferences, [
 	"name",
 	"file",
@@ -372,9 +547,15 @@ for (const item of dedupedProviderReferences)
 	addCandidateRole(item.file, "provider integration");
 for (const item of dedupedSendCandidates)
 	addCandidateRole(item.file, "send call");
+for (const item of dedupedAuthEmailReferences)
+	addCandidateRole(item.file, "auth email");
+for (const item of dedupedEmailAdapterReferences)
+	addCandidateRole(item.file, "email adapter");
 for (const item of templateCandidates) addCandidateRole(item.file, item.role);
 for (const item of dedupedConfigurationReferences)
 	addCandidateRole(item.file, "configuration");
+for (const file of environmentFiles)
+	addCandidateRole(file, "environment configuration");
 
 const candidateFiles = [...candidateRoles.entries()]
 	.map(([file, roles]) => ({
@@ -383,6 +564,36 @@ const candidateFiles = [...candidateRoles.entries()]
 		roles: [...roles].sort(),
 	}))
 	.sort((a, b) => a.file.localeCompare(b.file));
+
+const warnings = [];
+if (candidateFiles.length === 0) {
+	warnings.push(
+		"No email candidates were found; verify discovery manually before concluding that the repository has no email surface.",
+	);
+}
+if (
+	(packageMatches.length > 0 || dedupedProviderReferences.length > 0) &&
+	dedupedSendCandidates.length === 0
+) {
+	warnings.push(
+		"Email-provider code was found without a send call; trace framework, adapter, and configuration entry points manually.",
+	);
+}
+if (
+	dedupedAuthEmailReferences.length > 0 &&
+	!dedupedAuthEmailReferences.some((auth) =>
+		dedupedSendCandidates.some((send) => send.file === auth.file),
+	)
+) {
+	warnings.push(
+		"Auth-email configuration was found without its delivery call; trace the framework-managed sender manually.",
+	);
+}
+if (dedupedEmailAdapterReferences.length > 0) {
+	warnings.push(
+		"A framework email adapter was found; trace its managed auth content and production provider configuration manually.",
+	);
+}
 
 let git = null;
 try {
@@ -396,7 +607,7 @@ try {
 }
 
 const result = {
-	schemaVersion: 2,
+	schemaVersion: 4,
 	root,
 	git,
 	counts: {
@@ -405,7 +616,10 @@ const result = {
 		rendererPackages: rendererMatches.length,
 		providerReferenceLocations: dedupedProviderReferences.length,
 		sendCandidates: dedupedSendCandidates.length,
+		authEmailReferences: dedupedAuthEmailReferences.length,
+		emailAdapterReferences: dedupedEmailAdapterReferences.length,
 		templateCandidates: templateCandidates.length,
+		environmentFiles: environmentFiles.length,
 		environmentVariables: environmentVariables.size,
 		candidateFiles: candidateFiles.length,
 	},
@@ -413,11 +627,15 @@ const result = {
 	rendererPackages: rendererMatches,
 	providerReferences: dedupedProviderReferences,
 	sendCandidates: dedupedSendCandidates,
+	authEmailReferences: dedupedAuthEmailReferences,
+	emailAdapterReferences: dedupedEmailAdapterReferences,
 	templateCandidates,
+	environmentFiles: [...new Set(environmentFiles)].sort(),
 	environmentVariables: [...environmentVariables].sort(),
 	configurationReferences: dedupedConfigurationReferences,
 	featureSignals: dedupe(featureSignals, ["feature", "file", "line"]),
 	candidateFiles,
+	warnings,
 };
 
 process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);

@@ -2,26 +2,13 @@
 
 ## Contents
 
-1. [Operating principles](#operating-principles)
-2. [Efficient repository discovery](#efficient-repository-discovery)
-3. [Inventory and classification](#inventory-and-classification)
-4. [Loops capability map](#loops-capability-map)
-5. [Migration decisions](#migration-decisions)
-6. [Repository implementation](#repository-implementation)
-7. [Account provisioning](#account-provisioning)
-8. [Report-card contract](#report-card-contract)
-9. [Verification](#verification)
-
-## Operating principles
-
-- Preserve behavior before optimizing architecture.
-- Audit broadly once, then reuse the inventory. Avoid repeated full-repository scans.
-- Prefer the target repository's language, package manager, configuration style, and test conventions.
-- Treat provider wrappers, template renderers, and delivery call sites as separate inventory layers.
-- Use the current OpenAPI document at `https://app.loops.so/openapi.json` as the API authority.
-- Use Loops features when they improve the migrated behavior, not merely because an endpoint exists.
-- Never hide unsupported behavior behind a clean-looking report.
-- Never print, persist, or commit API keys.
+1. [Efficient repository discovery](#efficient-repository-discovery)
+2. [Inventory and classification](#inventory-and-classification)
+3. [Migration decisions](#migration-decisions)
+4. [Repository implementation](#repository-implementation)
+5. [Account provisioning](#account-provisioning)
+6. [Report-card contract](#proposal-and-final-report-card-contract)
+7. [Verification](#verification)
 
 ## Efficient repository discovery
 
@@ -48,7 +35,7 @@ node <loops-migrate-skill>/scripts/scan-email-stack.mjs \
   --root <target-repository> > <temporary-scan.json>
 ```
 
-It scans tracked and unignored files once and emits JSON candidates for packages, provider references, sends, templates, environment variables, behavior signals, and physical line counts for candidate files. Verify its candidates semantically; it intentionally does not decide whether a helper invocation is a real delivery flow or whether an entire candidate file will be deleted.
+It scans tracked and unignored files plus local `.env.*` files once and emits JSON candidates for packages, provider references, sends, auth emails, templates, environment variables, behavior signals, and physical line counts for candidate files. Verify its candidates semantically and investigate any emitted warnings before proposing; it intentionally does not decide whether a helper invocation is a real delivery flow or whether an entire candidate file will be deleted.
 
 Treat `candidateFiles` and the reported line numbers as the initial inspection boundary. Do not immediately repeat the scanner with broad repository-wide searches. Start with:
 
@@ -66,8 +53,6 @@ Expand to a broader search only when a wrapper definition, import, template, con
 When a central adapter exists, read it before its call sites. Its parameter and return contract usually determines the smallest safe migration.
 
 ### Reuse external evidence
-
-Fetch the live OpenAPI document once into temporary storage and query that copy for every capability check. Do not refetch it for field-level checks.
 
 Once the scanner identifies the source products, fetch the public Loops price and every required source marketing, transactional, automation, and add-on price concurrently with semantic tracing. Fetch each pricing page once and retain the values, URL, and access date in the private manifest.
 
@@ -92,6 +77,8 @@ For every distinct send flow, capture:
 Treat one invocation site as one send call. Treat a shared template used by multiple calls as one template. Treat a business trigger with distinct delivery behavior as one flow.
 
 For an email-only migration, the headline active-flow count must equal the sum of primary transactional, workflow, and campaign destinations. It must not equal the raw send-call or template count unless those happen to represent the same distinct behaviors.
+
+Show a numeric destination for every flow, including framework-managed auth email. For example, use `2 transactionals` plus an implementation note about the application-owned delivery path; never replace the resource count with prose such as `auth via SMTP`.
 
 ## Inventory and classification
 
@@ -120,48 +107,7 @@ Classify each item:
 
 Do not turn ordinary configuration or approval into a blocker. Unknown target-team access, CC/BCC enablement, a sending-domain check, visual approval, publishing, activation, DNS, secret rollout, and old-provider shutdown are follow-ups. Continue with code changes, draft resources, configuration names, and the provisioning path.
 
-Only use `unsupported` when the migration cannot preserve the behavior with the current Loops product and API. Explain the exact gap and preserve the source path until it is resolved.
-
-## Loops capability map
-
-The following map covers the OpenAPI v1.21.2 surface used when this playbook was authored. Always compare it with the live spec and incorporate new or changed operations.
-
-| Capability | Migration use |
-| --- | --- |
-| API key | Validate the target team before account writes. |
-| Contacts | Create, find, update, delete, check suppression, and remove suppression only when explicitly authorized. |
-| Contact properties | Discover and create the properties required by existing user and account data. |
-| Mailing lists | Discover list IDs and preserve explicit subscription categories. |
-| Dedicated sending IPs | Report current configuration and production prerequisites. |
-| Events | Replace application lifecycle triggers and update contact properties or mailing-list membership with the same request. Preserve `Idempotency-Key`. |
-| Event patterns | Discover existing event schemas before creating or updating event-triggered workflows. |
-| Transactional sends | Replace immediate one-recipient product and account email; support data variables, idempotency, and enabled attachments. |
-| Transactional email resources | List, create, get, update, ensure drafts, and publish only with explicit approval. |
-| Transactional groups | Recreate source-provider template organization. |
-| Campaigns | Create and update campaign drafts for existing broadcast or one-off marketing flows. |
-| Campaign groups | Preserve marketing-email organization. |
-| Audience segments | Discover and create reusable targeting rules represented in the source system. |
-| Email messages | Read and update subject, preview, sender fields, LMX, and fallbacks with revision protection. |
-| Email previews | Use only with explicit permission because previews send email. |
-| Guardian | Validate every migrated email message; errors prevent verification and warnings appear in follow-up. |
-| Themes | List, get, create, and update shared brand styles used by LMX. |
-| Components | List, get, create, and update shared headers, footers, and repeated content blocks. |
-| Uploads | Upload repository-owned email assets and replace externally hosted static LMX image sources. |
-| Workflows | List, create, get, update metadata, and change mailing-list association for lifecycle automation. |
-| Workflow nodes | Create email, timer, filter, branch, experiment, and variant nodes; configure supported nodes; add branches; inspect and delete only newly created or explicitly authorized nodes. |
-
-Supported account setup to detect and report as follow-up:
-
-- sending domain required for content-resource creation
-- content API access
-- workflow API access
-- CC/BCC entitlement
-- attachment enablement
-- translation enablement
-- dedicated IP requirements
-- sender-domain differences the target team cannot represent directly
-
-Use read endpoints freely. Restrict destructive, sending, publishing, and activation behavior according to the safety rules in `SKILL.md`.
+Only use `unsupported` when the migration cannot preserve the behavior with the current Loops product and API. Explain the exact product gate and required enabling work; do not turn it into a hybrid end state or call the migration complete while it remains unresolved.
 
 ## Migration decisions
 
@@ -182,6 +128,8 @@ Default to one Loops team and one verified sending domain. Use one canonical add
 
 Record the chosen address or two-address split and names in the report. Treat domain verification or a later change of sender as follow-up, not an unresolved migration decision.
 
+For a reusable starter kit, framework template, or self-hosted project, use `verified deployment domain`; never claim the framework vendor's, repository owner's, or example address's domain as the sender default.
+
 #### Mailing-list name
 
 Use an explicit source topic name when one exists. When the source has one generic marketing/unsubscribe category but no durable topic name, use `Product updates & tips`. Do not prefix the product or company name when the Loops team context already supplies it.
@@ -189,7 +137,7 @@ Use an explicit source topic name when one exists. When the source has one gener
 #### Email type
 
 - Specific user action, security, receipt, invitation, or product notification: transactional.
-- Delayed, scheduled, onboarding, activation, retention, or other lifecycle behavior: event-triggered workflow.
+- Delayed, scheduled, onboarding, activation, retention, churn-prevention, win-back, cancellation-offer, or other lifecycle behavior: event-triggered workflow, even when its first email sends immediately.
 - One-off or broad audience send: campaign.
 - Source marketing/unsubscribe category: preserve it with a mailing list and associate the workflow or campaign with that list.
 
@@ -215,7 +163,7 @@ Update the call site and LMX together. Conditional JSX, string replacement, and 
 
 ### Immediate product email
 
-Use a transactional email when the source sends one recipient an immediate message caused by an account or product action.
+Use a transactional email when the source sends one recipient an immediate operational message caused by an account or product action. Promotional retention or cancellation content remains lifecycle and maps to a workflow even when triggered immediately.
 
 Map:
 
@@ -284,7 +232,7 @@ Use the `loops-lmx` skill for every conversion.
 
 ### Provider callbacks and unsupported behavior
 
-The public OpenAPI does not replace every provider callback or account control. Put DNS, key rollout, and old-account shutdown in follow-up. If application code depends on a provider callback such as delivery status or inbound email and no verified Loops interface replaces it, mark that behavior unsupported and preserve the source path.
+The public OpenAPI does not replace every provider callback or account control. Put DNS, key rollout, and old-account shutdown in follow-up. If application code depends on a provider callback such as delivery status or inbound email and no verified Loops interface replaces it, record the product gate and required enabling work. Keep the current runtime intact only until its Loops replacement is verified; do not present that temporary overlap as the migration end state.
 
 ## Repository implementation
 
@@ -353,24 +301,16 @@ Keep generated LMX or provisioning manifests only when they are useful source ar
 
 ## Proposal and final report-card contract
 
-Use the same compact schema at two stages:
-
-- `proposal` before mutations, using mapped resources, measured source code, selected defaults, estimated savings, and the work boundary
-- `final` after verification, using created resources, the actual diff, verified savings, and remaining human follow-up
-
-Do not calculate or display a projected grade.
-
-Both outputs are one-screen implementation summaries: roughly 10–20 lines and no more than 250 words. Keep the complete resource map, file inventory, variable map, behavior notes, per-file measurements, and pricing evidence in the structured baseline manifest. Show that detail only when the user asks for it.
+Use one compact schema for the read-only `proposal` and verified `final`. Keep either output to one screen, roughly 10–20 lines and at most 250 words. Do not calculate a projected grade; retain supporting detail in the baseline manifest for drill-down only.
 
 The proposal contains:
 
 - project, audit commit, and active-flow count
 - `Move to Loops`: compact counts for the relevant destination resources
 - `Clean up`: send calls, adapters, estimated or verified source lines, dead code, and package impact
-- `Cost`: complete source-stack spend, including separate marketing and transactional plans when used; public Loops list price; monthly, annual, and percentage difference; and a confidence label that distinguishes verified or usage-backed expectations from an illustrative scenario
+- `Cost`: the public Loops list price and consolidation scope; include the complete source-stack total, monthly, annual, and percentage difference only when `pricing-and-savings.md` permits a delta
 - `Defaults`: sender, mailing-list, and presentation decisions in one or two lines
 - `If approved`: two plain-language sentences covering what the migration will change and what remains out of scope
-- one direct migration CTA
 - `Unsupported`: only when a genuine product or API gap exists
 
 Omit empty categories unless the zero is decision-useful. Do not list every email, event property, send variable, package name, file, or per-file line count in the default report.
@@ -379,9 +319,9 @@ Count only top-level Loops resources in the headline. A timer, filter, branch, e
 
 Use proposal tense consistently: `to create`, `to replace`, `to remove`, and `to add`. Never describe proposed work as already created, replaced, removed, or added.
 
-Count unique dependency package names in the headline. Keep per-workspace dependency declarations in the private manifest so duplicate declarations do not inflate the user-facing package count.
+Count unique dependency package names only when they are declared in the audited repository and migration makes them removable without affecting unrelated code. Do not count generated or transitive packages. A framework package that also powers the application is not email-stack cleanup. Keep per-workspace declarations in the private manifest so duplicates do not inflate the headline.
 
-Write `If approved` as prose, never as a list, grid, or `To do` / `To preserve` / `Excluded` taxonomy. The first sentence states the implementation scope: create an isolated migration branch, update the application to use Loops, and either create the required draft resources or, for self-hosted projects, add a setup script so each deployment can create its own draft resources. The second sentence states that publishing, activation, live sends, DNS changes, and current-provider shutdown remain out of scope. Keep behavior-preservation details in the internal manifest or drill-down unless the user asks for them.
+Write `If approved` as the two prose sentences shown in the template, adapting only the account-resource clause for self-hosted projects. Keep behavior-preservation details in the manifest unless requested.
 
 ### Internal supporting detail
 
@@ -404,51 +344,28 @@ Use physical source lines for the baseline estimate. Include every full source f
 
 Keep gross removal and net diff distinct. Generated lockfile churn is reported separately when material.
 
-Supported dashboard settings, approvals, publishing, activation, credentials, DNS, cutover, and old-provider retirement belong under `Later`; they are not blockers. Record `Unsupported` only for behavior with no viable Loops equivalent.
+Supported dashboard settings, approvals, publishing, activation, credentials, DNS, cutover, and old-provider retirement belong under `Later`; they are not blockers. Record `Unsupported` only for behavior with no viable Loops equivalent, keep its intended Loops destination in scope, and treat it as a gate on full cutover.
 
-Use only the public Loops list price in the report and savings calculation. Never disclose, label, imply, or apply a discount, credit, comp, negotiated rate, or other commercial arrangement.
-
-Keep the report provider-neutral. Do not name or link to the source company, provider, product, plan, or pricing page in the headline, cost comparison, cleanup summary, or follow-up. Use `Current stack`, `provider adapter`, and `current provider`. Provider names and source URLs may remain only in private audit evidence and implementation details when technically necessary.
+Use the project name only in the report title. Keep the body provider- and framework-neutral: use `current provider`, `provider adapter`, and `framework-managed auth`; retain technical product names only in private evidence or requested drill-down.
 
 Keep API and schema versions in the private manifest. Do not display them in the proposal or final report.
 
-Assemble the proposal once from the retained manifest. Validate only these presentation invariants before returning it: 10–20 lines and at most 250 words; active flows reconcile to primary destinations; no workflow node is counted as a top-level resource; pricing wording matches its confidence; source names and private commercial terms are absent; and the CTA is exact. Do not reopen the repository or redo pricing during report validation.
+Assemble the report once from the retained manifest. Verify that active flows reconcile to primary destinations, workflow nodes are not top-level resources, pricing follows `pricing-and-savings.md`, and the proposal ends with the exact CTA from `SKILL.md`. Do not reopen the repository or redo pricing during presentation validation.
 
 ### Presentation
 
-First assemble and validate the canonical report from the retained manifest. Presentation must not change its facts, calculations, approval boundary, or completion status.
-
-When running in Codex and the `visualize` skill is available, load and follow that skill to present the proposal or final report as a compact inline visualization.
+Presentation must not change the canonical report's facts, calculations, approval boundary, or completion status. In Codex, use the `visualize` skill when available.
 
 When running in Claude, present the report on the available native surface:
 
-- In Claude web, desktop, or Cowork when custom visuals are available, present the canonical report as one compact inline report-card visual.
-- In Claude Code, load the `artifact-design` skill, write the canonical report to a scratchpad HTML file, and publish it with the Artifact tool. If the Artifact tool is unavailable, present the canonical report as a compact Markdown dashboard using the template below. Do not require or change the user's global output style.
+- In Claude web, desktop, or Cowork, use an inline report-card visual when available.
+- In Claude Code, use `artifact-design` and the Artifact tool when available; otherwise use the Markdown template below. Do not change the user's global output style.
 
-Do not write a report file into the target repository or open a separate browser view. Use Mermaid only when the user separately asks for a process diagram; exact report-card values belong in the Markdown tables.
+Do not write reports into the target repository, open a separate browser view, show migration activity in a proposal, or use Mermaid for exact report-card values.
 
-For the proposal, show:
+### Markdown fallback
 
-- audit revision and proposal status
-- up to three headline metrics
-- migration-resource composition
-- cleanup counts and estimated code removal
-- cost comparison, assumptions, and confidence wording
-- selected defaults and implementation boundary
-
-Place the exact migration CTA in Markdown immediately after the visualization:
-
-`Say migrate to move forward with the migration. No existing sending will be impacted until you merge the PR.`
-
-Do not show migration activity or a completed status in the proposal.
-
-For the final report, use the same structure with verified values. Show `Migration complete` only after every completion requirement passes. Replace the proposal CTA with no more than three grouped remaining actions.
-
-When inline visualization is unavailable, use the text proposal or final-report template below. Keep both presentations to one screen and at most 250 words.
-
-#### Claude Code Markdown dashboard
-
-Use this layout for a proposal, replacing every example value from the retained manifest:
+Replace every placeholder from the retained manifest:
 
 ```markdown
 ### Project · Loops migration proposal
@@ -462,47 +379,16 @@ Use this layout for a proposal, replacing every example value from the retained 
 | --- | --- |
 | 1 mailing list · 1 theme · 3 components · 1 asset | example.com · no-reply for system · alex for lifecycle |
 
-**Illustrative estimate** · assumes 10k marketing contacts + 100k transactionals/mo
+**<Confidence>** · <assumptions when required>
 
-Current stack ≈$<total>/mo · Loops $<loops>/mo · potential savings ≈$<monthly>/mo / $<annual>/year (≈<percent>%). Actuals vary by usage and plan.
+<Complete scope: Current stack ≈$<total>/mo · Loops $<loops>/mo · potential savings ≈$<monthly>/mo / $<annual>/year (≈<percent>%).>
+<Provider-estimate scope: Current provider estimate ≈$<total>/mo · Loops $<loops>/mo · potential savings ≈$<monthly>/mo / $<annual>/year (≈<percent>%). Actuals vary by usage and plan.>
+<No-provider scope: Generic equivalent ≈$<benchmark>/mo · Loops $<loops>/mo · potential consolidation savings ≈$<monthly>/mo / $<annual>/year (≈<percent>%). Benchmark only; actuals vary by usage and plan.>
 
 **If approved.** Create an isolated migration branch, update the application to use Loops, and create the required draft Loops resources. Publishing, activation, live sends, DNS changes, and current-provider shutdown remain out of scope.
 ```
 
-For a final report, change the status to `Migration complete`, replace proposed and estimated values with verified results, and replace `If approved` with no more than three grouped `Remaining` actions. Keep the exact proposal CTA outside the dashboard so it remains selectable and unambiguous.
-
-### Proposal template
-
-```text
-Project · Loops migration proposal
-Audited <commit> · 8 email flows
-
-Move: 6 transactionals to create · 2 workflows to create · 0 campaigns
-Shared: create 1 mailing list · 1 theme · 3 components · 1 asset
-Cleanup: 10 send calls to replace · 1 adapter and 6 packages to remove
-Code: ~767 source lines to remove · 71 dead-code lines
-
-Illustrative estimate · assumes 10k marketing contacts + 100k transactionals/mo
-Current stack ≈$<total>/mo · Loops $<loops>/mo
-Potential savings ≈$<monthly>/mo · $<annual>/year (≈<percent>%); actuals vary by usage and plan.
-
-Defaults: example.com · no-reply for system · alex for lifecycle
-Marketing: Product updates mailing list
-
-If approved: Create an isolated migration branch, update the application to
-use Loops, and create the required draft Loops resources. Publishing,
-activation, live sends, DNS changes, and current-provider shutdown remain
-out of scope.
-
-Say migrate to move forward with the migration. No existing sending
-will be impacted until you merge the PR.
-```
-
-Stop after the proposal. Do not begin migration work until the user explicitly approves it.
-
-### Final report
-
-Use the same compact resource, cleanup, cost, and defaults sections. Change the title to `Project · Loops migration complete`, replace every estimate with verified results, and finish with no more than three grouped `Remaining` actions for account settings, approval, publishing, activation, rollout, or provider shutdown. Do not ask for migration approval again. Add a short `Unsupported` section only when nonempty.
+Append the proposal CTA from `SKILL.md` outside the dashboard. For the final report, use verified results, show `Migration complete` only after every completion check passes, and replace `If approved` and the CTA with no more than three grouped `Remaining` actions. Add `Unsupported` only when nonempty.
 
 Do not claim generic benefits such as analytics or workflows unless the migration actually creates the necessary event, contact, or email structure.
 
@@ -537,6 +423,7 @@ Do not claim generic benefits such as analytics or workflows unless the migratio
 The migration is not complete if:
 
 - any discovered send flow lacks a destination
+- any active send still uses the source provider
 - a template or resource ID is invented
 - Guardian has errors
 - required repository checks fail

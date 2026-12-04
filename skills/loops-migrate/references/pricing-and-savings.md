@@ -13,6 +13,14 @@ Prefer evidence in this order:
 
 Do not infer a paid plan from an SDK dependency. Include only recurring email-platform costs that the migration actually replaces. Exclude engineering time and speculative revenue gains.
 
+Choose the pricing mode before calculating:
+
+- `current-stack`: every current sending, marketing, lifecycle/automation, and required add-on cost is known or priced
+- `provider-estimate`: a removable provider or paid email platform is detected, but its actual spend or usage is unknown
+- `generic-equivalent`: no removable provider or paid email platform is detected
+
+Repository-visible delivery cost alone is not `Current stack`.
+
 ### Price the complete source stack
 
 Classify audited flows by message semantics, not only by the SDK method they call. If the source sends both marketing and transactional email, include both source product plans in the estimate even when one provider sells and bills them separately.
@@ -28,6 +36,10 @@ source monthly cost =
 ```
 
 Use zero for a category only when the provider includes it at no additional cost for the selected tier. Omit genuinely unused categories. Do not add a hypothetical product merely because the provider offers it.
+
+Compare that current total with the steady-state Loops cost after every active flow has moved. Never add the source and Loops prices together as the target stack; deployment overlap is temporary. Show a combined cost only when the user explicitly requests a partial or phased migration.
+
+Use actual-stack savings or increase only for `current-stack`. For `provider-estimate`, price every applicable product category from the detected provider's current official schedule at the selected volume band. Do not substitute the generic benchmark just because billing is unavailable. Use `generic-equivalent` only when the audit finds no removable provider or paid email platform.
 
 ## Estimated-volume bands
 
@@ -59,12 +71,15 @@ Classify every calculation:
 - `verified`: a current invoice or user-confirmed spend plus observed usage
 - `usage-backed`: observed contact and send volume priced against current public schedules
 - `illustrative`: a standardized volume band priced against current public schedules
+- `generic-equivalent`: a provider-neutral benchmark used only when no removable provider or paid email platform is detected
 
 Use wording that matches the evidence:
 
 - For `verified` or `usage-backed`, use `Expected savings` or `Expected increase` and retain the pricing date in the private manifest.
 - For `illustrative`, begin with `Illustrative estimate · assumes ...`, prefix derived costs and differences with `≈`, and use `Potential savings` or `Potential increase`.
+- For `provider-estimate`, label the source side `Current provider estimate`; keep the provider name and pricing evidence private.
 - End an illustrative comparison with `Actuals vary by usage and plan.`
+- For `generic-equivalent`, begin with `Illustrative equivalent · assumes ...`, label the source side `Generic equivalent`, and use `Potential consolidation savings`. State that it is a benchmark, not observed billing.
 
 Do not describe an illustrative result as actual, verified, or expected. Do not use the bare verb `save` for scenario-based figures.
 
@@ -83,7 +98,7 @@ Transactional recipients do not count as subscribed contacts unless they also re
 
 Use the current public Loops list price in the migration report and savings calculation. Do not apply, mention, imply, or expose any private discount, credit, comp, negotiated rate, or other commercial arrangement. Commercial terms are outside the report.
 
-Keep the comparison provider-neutral in user-facing output. Label the source side `Current stack`; do not name or link to the source company, provider, product plan, or pricing page. Retain those names and URLs only in private pricing evidence.
+Keep the comparison provider-neutral in user-facing output. Label the source side `Current stack` for complete scope or `Current provider estimate` for provider-estimate scope; do not name or link to the source company, provider, product plan, or pricing page. Retain those names and URLs only in private pricing evidence.
 
 ## Calculation
 
@@ -93,20 +108,27 @@ Normalize both products to monthly USD:
 monthly savings = current recurring monthly cost - public Loops monthly list price
 annual savings = monthly savings × 12
 percentage savings = monthly savings ÷ current recurring monthly cost × 100
+
+generic consolidation savings = generic equivalent benchmark - public Loops monthly list price
+generic percentage savings = generic consolidation savings ÷ generic equivalent benchmark × 100
 ```
 
 Round currency to whole dollars unless cents materially change the result. Round percentages to the nearest whole percent.
 
-If the result is negative, label it `expected increase` for verified or usage-backed calculations and `potential increase` for illustrative calculations. If current spend is zero, show the dollar difference and omit the percentage.
+For complete scope, label a negative result `expected increase` for verified or usage-backed calculations and `potential increase` for illustrative calculations. For provider-estimate scope, use `potential savings` or `potential increase`. If complete current spend is zero, show the dollar difference and omit the percentage. If the public Loops price meets or exceeds the generic benchmark, omit the generic delta and flag the benchmark for refresh.
 
 ## Missing inputs
 
-Use a standardized scenario when real billing or usage inputs are missing:
+Use this provider-neutral equivalent only when no removable provider or paid email platform is detected. If a provider is detected, use its current official pricing at the selected volume band instead.
 
-- `Illustrative estimate · assumes 10k marketing contacts + 100k transactionals/mo`
-- `Current stack ≈$115/mo · Loops $99/mo`
-- `Potential savings ≈$16/mo · $192/year (≈14%); actuals vary by usage and plan.`
+Never use `$0/mo` as a missing-data fallback.
 
-Replace the estimate with actuals when a bill, contact count, or send volume becomes available. Always recalculate against the public Loops list price.
+- `Illustrative equivalent · assumes 10k marketing contacts + 100k transactionals/mo`
+- `Generic equivalent ≈$115/mo · Loops $99/mo`
+- `Potential consolidation savings ≈$16/mo · $192/year (≈14%). Benchmark only; actuals vary by usage and plan.`
 
-Keep plan inputs, product categories, URLs, access dates, actual-versus-estimated status, selected band, assumptions, and math in the internal manifest. Exclude private commercial terms from the manifest and calculation. The one-screen report shows at most three cost lines.
+The $115 Growth-band benchmark represents separate transactional delivery and lifecycle/marketing tooling with comparable public self-serve scope. It is not a claim about the audited repository's current bill and must not replace detected-provider pricing. Recalculate the Loops side from the live public price and recalculate the difference; keep the benchmark provider-neutral in the report.
+
+Replace the estimate with actuals when a bill, contact count, or send volume becomes available.
+
+Keep pricing mode, plan inputs, product categories, URLs, access dates, scope completeness, actual-versus-estimated status, selected band, assumptions, and math in the internal manifest. The one-screen report shows at most three cost lines.

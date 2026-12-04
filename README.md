@@ -147,7 +147,7 @@ Use this skill when you need to:
 
 Example prompts:
 
-- "Migrate this repository from Resend to Loops."
+- "Migrate this repository's email stack to Loops."
 - "Show me a Loops migration report card before changing anything."
 - "Replace this SMTP and React Email stack with Loops."
 
