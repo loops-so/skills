@@ -25,6 +25,7 @@ List the source events the handler branches on, classify each by meaning, and us
 
 Semantics to preserve:
 
+- A source "bounce" signal that covered both temporary and permanent failures maps to `email.hardBounced` only; `email.softBounced` must not set a suppression or bounced flag.
 - `contact.unsubscribed` also fires for a hard bounce and for a contact delete. If the handler must tell these apart, check for the matching `email.hardBounced` or `contact.deleted`.
 - An unsubscribe link sends `email.unsubscribed` plus the matching `contact.*` event. Handle the `contact.*` event only, so one opt-out is recorded once.
 - Read the recipient from `contactIdentity.email`. The `email` object on email events describes the message (`id`, `emailMessageId`, `subject`), not the recipient.

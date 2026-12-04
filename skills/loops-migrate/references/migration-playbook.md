@@ -181,7 +181,7 @@ Do not add recipients to the marketing audience unless the source behavior and c
 
 Prefer an event-triggered workflow when the source provider schedules a send, when application code implements a delay, or when a lifecycle sequence can move out of the request path.
 
-Exception: delayed operational email that must reach every recipient regardless of marketing consent, such as a security alert, billing notice, or receipt, stays transactional. Keep the delay in the application's existing job queue or scheduler, or add a durable one; an in-process timer loses the email on restart. Workflow emails skip unsubscribed contacts and carry an unsubscribe link, and the triggering event creates a Loops contact.
+Exception: delayed operational email that must reach every recipient regardless of marketing consent, such as a security alert, billing notice, or receipt, stays transactional. Keep the delay in the application's existing job queue or scheduler, or add a durable one; an in-process timer loses the email on restart. Never ship the flow without its delay; if no durable scheduler can be added in the migration, record the flow as `unsupported` and keep it on the source until one exists. Workflow emails skip unsubscribed contacts and carry an unsubscribe link, and the triggering event creates a Loops contact.
 
 Typical migration:
 
