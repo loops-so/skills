@@ -63,7 +63,7 @@ Keep a structured baseline manifest in temporary agent storage and reuse it thro
 
 ## Phase 2: Migrate safely
 
-1. Work from the audited revision on a dedicated migration branch using the target repository's branch convention. Never discard or overwrite pre-existing user changes.
+1. Work from the audited revision on a dedicated migration branch using the target repository's branch convention. Never discard or overwrite pre-existing user changes. If Git metadata is read-only, leave the changes uncommitted in the target repository and say so in the report; never commit in a copy elsewhere or report a commit the target repository does not contain.
 2. Validate the intended Loops team with `GET /v1/api-key` before creating account resources.
 3. Prefer a central adapter migration when the source repository already centralizes email delivery. Replace framework-managed delivery with a Loops-compatible transport, adapter, or application-owned send path when necessary; do not leave active sends on the source provider by default.
 4. Apply the playbook's migration decisions, repository implementation, and provisioning requirements. Use `loops-lmx` for every converted template.
