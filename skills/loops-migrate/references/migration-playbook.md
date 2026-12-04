@@ -228,6 +228,7 @@ Use the `loops-lmx` skill for every conversion.
 - Use `{data.*}` for transactional variables, `{event.*}` for workflow event properties, and `{contact.*}` for contact properties.
 - Let Loops append its required footer. Preserve custom notification-preference links or other product-specific footer content above it.
 - Rebuild custom tables and unsupported layout with valid LMX structures. Hoist conditional rendering and generated text into call-site variables. Keep visual approval as follow-up.
+- When a call site references a template by ID and its content lives with the source provider, export the subject, preview, and active HTML through the provider's template API or dashboard before converting. Without read access, record it as a `follow-up` for that flow and convert the rest.
 - Run Guardian after the saved LMX compiles.
 
 ### Provider callbacks and unsupported behavior

@@ -25,6 +25,8 @@ Migrate every active email flow to Loops, preserve behavior, and remove the sour
 
 For the read-only proposal, load `Efficient repository discovery`, `Inventory and classification`, `Migration decisions`, and `Proposal and final report-card contract` from `references/migration-playbook.md`. Read `references/pricing-and-savings.md` before calculating cost. After approval, also load `Repository implementation`, `Account provisioning`, and `Verification` before changing anything.
 
+When the audit finds source contacts, lists, or suppressions, read `references/contacts-import.md`; when it finds a provider callback handler, read `references/webhook-event-map.md`. After approval, read `references/dns-coexistence.md` for the sending-domain follow-up.
+
 After migration approval, also use these installed skills when available:
 
 - `loops-api` for current API and SDK behavior
