@@ -29,9 +29,10 @@ Read `references/setup-checklist.md` before the proposal and again before verify
 ## Rules
 
 - Keep `LOOPS_API_KEY` in environment variables or the app's secrets manager. Never print it, ask for it in chat, write it to a tracked file, or send it to the browser.
-- The user's approval of the proposal covers repository changes and draft Loops resources only. Ask separately, naming the exact action, before installing packages, sending an event, sending any email (including a test or preview, and only to the user's own address), publishing, activating a workflow, or importing contacts.
+- The user's approval of the proposal covers repository changes and draft Loops resources; do not ask again for those. Ask separately, naming the exact action, before installing packages, sending an event, sending any email (including a test or preview, and only to the user's own address), publishing, activating a workflow, or importing contacts.
 - DNS changes belong to the user. Copy records from the Loops domain settings; never guess them.
 - Check the live OpenAPI spec at `https://app.loops.so/openapi.json` once per run when an endpoint detail matters.
+- Keep every message short by default: one screen, decision first, progress updates in one line. Use the checklist's templates and offer `Say details` for the full plan or log; never hide what will change or what needs a separate yes.
 
 ## Phase 1: Read and propose without changes
 
@@ -39,7 +40,7 @@ Read `references/setup-checklist.md` before the proposal and again before verify
 2. If the repository already sends email through another provider or SMTP, stop and use `loops-migrate`; setting up Loops next to a live provider is a migration.
 3. Identify the stack, package manager, environment-variable convention, and server-side entry points: user creation, profile or consent updates, and product flows that should send email (password reset, invites, verification). Note any stored marketing-consent flag and the user fields worth personalizing on.
 4. If `LOOPS_API_KEY` is set (check presence, not value), call `GET /v1/api-key`, then list mailing lists, contact properties, transactional emails, and workflows. If it is not set, plan the repository work and a provisioning step the user runs after adding the key.
-5. Propose on one screen: the client module, contact sync points, properties, the mailing list, the first transactional email and its call site, the welcome workflow, a webhook only if the app stores its own consent or bounce state, the sending-domain steps, and each action that needs separate approval.
+5. Propose with the checklist's proposal template (at most 12 lines): what will change in the repo, what will be created as drafts, what needs a separate yes, and what the user does. Keep file-by-file detail for `details`.
 6. End with this exact CTA: `Say set up to add Loops to this app. Nothing changes in your repo or Loops account until you do.` Stop and wait.
 
 ## Phase 2: Set up after approval
@@ -51,9 +52,9 @@ Read `references/setup-checklist.md` before the proposal and again before verify
 5. Create the contact properties the sync writes before the first write. Mailing lists are created in the dashboard; store the list ID in configuration.
 6. Create the first transactional email as a draft (content via `loops-lmx`, `{data.*}` from the call site) and change that call site to send it by an ID stored in configuration.
 7. Send a signup event from user creation and create the welcome workflow as a draft. Its event trigger works only after the event name exists in Loops; a first real event registers it.
-8. If the app stores its own consent or bounce state, add a signed Loops webhook handler that writes `contact.unsubscribed` and `contact.mailingList.unsubscribed` back. Registering the URL in the dashboard is a follow-up.
+8. If the app keeps a consent or bounce flag on its user records, in any store, add a signed Loops webhook handler that writes `contact.unsubscribed` and `contact.mailingList.unsubscribed` back. Registering the URL in the dashboard is a follow-up.
 9. If the API reports no sending domain, finish the repository work and make domain setup the first follow-up; transactional emails and campaigns cannot be created until it is configured.
 
 ## Phase 3: Verify and hand off
 
-Run the checklist's verification section. Report on one screen: what is wired and where, what was created (all drafts), what still needs the user's approval, and the follow-ups in order. Do not call setup complete while the domain is unverified or the first email is unpublished; say exactly which step remains.
+Run the checklist's verification section. Report with the checklist's report template (at most 12 lines): what is wired, what was created (all drafts), what needs a separate yes, and the follow-ups in order. Do not call setup complete while the domain is unverified or the first email is unpublished; say exactly which step remains.

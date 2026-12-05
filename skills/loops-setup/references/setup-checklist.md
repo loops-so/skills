@@ -13,7 +13,7 @@ Apply these without asking unless the repository or user says otherwise:
 - **Mailing list**: one list only when the app has an explicit newsletter or marketing opt-in.
 - **First transactional email**: the clearest existing product flow (password reset, invite, email verification). If the app has none, propose one and leave it as a follow-up.
 - **Welcome workflow**: event `signup` from user creation, one immediate welcome email, as a draft.
-- **Webhook**: only when the app stores its own consent or bounce state.
+- **Webhook**: only when the app keeps a consent or bounce flag on its user records, in any store.
 
 ## Needs separate approval
 
@@ -38,6 +38,37 @@ Name the exact action and wait for a yes before each:
 - Account: `GET /v1/api-key` matches the intended team; created resources read back as drafts; Guardian reports no errors on each email.
 - After the user approves them: the first event appears in Loops, the test email arrives at the user's address with `dkim=pass`, and the welcome workflow is activated.
 
-## Report
+## Proposal template
 
-One screen: what is wired and where, created resources (all drafts), approvals still needed, and follow-ups in order (domain, content review, first event, test send, publish, activate, optional import).
+Each field is one line. Put anything longer behind `details`.
+
+```markdown
+### <project> · Loops setup proposal
+<stack> · no email provider found · key <set | not set yet>
+
+**Will change:** <client module>, contact sync in <signup> and <profile>, <first transactional> email, <webhook if needed>, env example.
+**Will create as drafts:** <properties> · <transactional> · welcome workflow.
+**Consent:** <how opt-ins map, and that `subscribed` is left out unless someone opts out of all email>.
+**Needs a separate yes:** <package install> · first event · test send to you · publish and activate.
+**You do:** add `LOOPS_API_KEY` to the environment · sending-domain DNS · <mailing list in dashboard>.
+
+Say details for the full plan.
+Say set up to add Loops to this app. Nothing changes in your repo or Loops account until you do.
+```
+
+## Report template
+
+Each field is one line, at most 12 lines in total. Flag unexpected account state in one `Check:` line.
+
+```markdown
+### <project> · Loops setup
+`<Ready for review | Blocked>` · branch `<branch>` · commit `<sha>` · <tests result>
+
+**Wired:** <modules and call sites in one line>.
+**Created as drafts:** <resources>.
+**Needs a separate yes:** <remaining approvals>.
+**Check:** <unexpected state, if any>.
+**Next:** 1. <domain> 2. <config> 3. <publish and activate>.
+
+Say details for the verification log.
+```
