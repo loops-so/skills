@@ -308,7 +308,7 @@ Keep generated LMX or provisioning manifests only when they are useful source ar
 
 ## Proposal and final report-card contract
 
-Use one compact schema for the read-only `proposal` and verified `final`. Keep either output to one screen, roughly 10–20 lines and at most 250 words. Do not calculate a projected grade; retain supporting detail in the baseline manifest for drill-down only.
+Use one compact schema for the read-only `proposal` and verified `final`. Keep either output short by default: at most 12 lines and 150 words before the CTA, decision first. Do not add per-flow bullets, rationale, or caveats beyond one line; end the body with `Say details for the per-flow plan.` and give the per-flow plan, evidence, and assumptions only when asked. Never move `If approved`, `Unsupported`, or anything that needs separate approval behind `details`. Do not calculate a projected grade; retain supporting detail in the baseline manifest for drill-down only.
 
 The proposal contains:
 
@@ -395,7 +395,24 @@ Replace every placeholder from the retained manifest:
 **If approved.** Create an isolated migration branch, update the application to use Loops, and create the required draft Loops resources. Publishing, activation, live sends, DNS changes, and current-provider shutdown remain out of scope.
 ```
 
-Append the proposal CTA from `SKILL.md` outside the dashboard. For the final report, use verified results, show `Migration complete` only after every completion check passes, and replace `If approved` and the CTA with no more than three grouped `Remaining` actions. Add `Unsupported` only when nonempty.
+Final report template (each field one line; at most 12 lines):
+
+```markdown
+### Project · Loops migration
+`<Migration complete | Ready for review>` · branch `<branch>` · commit `<sha>` · **<n> email flows moved**
+
+| Moved to Loops | Cleaned up | Diff |
+| --- | --- | --- |
+| **1** transactional<br>**2** workflows | **5** send calls<br>**3** packages | **+329 / −75** lines |
+
+**Checks:** <n> passed · not run: <one phrase>
+**Remaining:** 1. <account setup, one phrase> 2. <activation and rollout> 3. <old-provider shutdown>
+**Needs your yes:** <publish, activate, import, push, each one word or phrase>
+
+Say details for the verification log.
+```
+
+Append the proposal CTA from `SKILL.md` outside the dashboard. For the final report, use verified results, show `Migration complete` only after every completion check passes, and replace `If approved` and the CTA with no more than three grouped `Remaining` actions, one line each, then `Say details for the verification log.` Keep checks run, diff detail, and per-resource notes for `details`. Add `Unsupported` only when nonempty.
 
 Do not claim generic benefits such as analytics or workflows unless the migration actually creates the necessary event, contact, or email structure.
 

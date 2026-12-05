@@ -50,6 +50,7 @@ Treat `https://app.loops.so/openapi.json` as the API source of truth. Fetch it o
 - Resolve or create every referenced Loops resource; never invent IDs or use placeholders such as `themeId="default"`.
 - Preserve customer copy and local, test, self-hosted, and missing-key behavior.
 - After verification, commit the migration, then ask before pushing and opening a draft PR; recheck staged and unstaged changes after every fix.
+- Keep every message short by default: one screen, decision first, progress updates in one line. Offer `Say details` for the full plan or log instead of printing it; never hide what will change or what needs separate approval.
 
 ## Phase 1: Audit and propose without mutations
 
