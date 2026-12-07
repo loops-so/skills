@@ -13,7 +13,7 @@ description: >
   user explicitly overrides a rule. Do not trigger for Loops HTTP API, SDK, or
   CLI questions unless email body content is also involved.
 metadata:
-  version: 1.1.15
+  version: 1.1.18
 ---
 
 # LMX Skill
@@ -57,6 +57,9 @@ When this skill is active:
 - Creating campaigns, posting LMX via the API, revision IDs, themes, components, or image uploads:
   Use the `loops-api` skill (HTTP) or `loops-cli` skill (terminal). This skill covers the LMX document itself.
 
+- Subject lines, preview text, sender identity, personalization fallbacks, or deliverability for campaign, lifecycle, or workflow emails:
+  Use the `loops-email-sending-best-practices` skill alongside this one.
+
 ## Net-New Email Design Flow
 
 Use this flow when creating a brand-new campaign, lifecycle, workflow, or transactional email, or when the user asks for a substantial visual redesign.
@@ -68,7 +71,8 @@ Use this flow when creating a brand-new campaign, lifecycle, workflow, or transa
 5. Inspect the selected reference before writing LMX. If the layout or text is visibly wrong, iterate once with a focused prompt rather than compensating from memory.
 6. Convert the selected reference or Loops-native structure into valid LMX while preserving the hierarchy. Normalize oversized generated headings to the email defaults in the design guidance, and use LMX-safe spacing, `Section` cards, and shared-background `Columns` where appropriate.
 7. Use variables for the right email type: `{contact.*}` for campaigns and workflow emails; `{event.*}` for workflow emails when the value comes from the triggering event; `{data.*}` only for transactional emails.
-8. If the email is implemented through the API, CLI, or editor, update through the revision-safe email-message path and compare a fresh rendered Loops editor preview against the visual reference or Loops-native source before calling the work done.
+8. If the email is implemented through the API, CLI, or editor, update through the revision-safe email-message path and compare a fresh rendered Loops editor preview against the visual reference or Loops-native source before calling the work done. See Getting A Rendered Preview in `references/lmx-design-guidelines.md`.
+9. Review the subject, preview text, sender, personalization fallbacks, and CTA with the `loops-email-sending-best-practices` skill before calling a campaign, lifecycle, or workflow email done.
 
 ## Output Checklist
 
@@ -79,8 +83,10 @@ Before returning any LMX output, verify:
 - [ ] XML-sensitive characters are escaped: `&` as `&amp;`, `<` as `&lt;`, and `"` in attributes as `&quot;`
 - [ ] Required attrs are present: `src` on `<Image />`, `componentId` on `<Component>`, `name` on `<Icon />`, and `href` on `<Link>`
 - [ ] No text or inline tags at the top level
-- [ ] Variables use explicit LMX namespaces and only appear where supported: inline content, button text, `<Button href>`, `<Link href>`, `<Image alt/href/dynamicSrc>`, and `<Section href>`
+- [ ] Variables use explicit LMX namespaces and only appear where supported: inline content, button text, `<Button href>`, `<Link href>`, `<Icon href>`, `<Image alt/href/dynamicSrc>`, `<Section href>`, and the whole value of `<Section if>` and `<For variable>`
 - [ ] Variable namespaces match the email type: campaigns use `{contact.apiName}`; workflow emails use `{contact.apiName}` and/or `{event.propertyName}`; transactional emails use `{data.variableName}` (not unprefixed `{variableName}` or `{DATA_VARIABLE:...}`)
+- [ ] `<For variable="{data.items}">` appears only in transactional emails, has at least one block child, and reads item fields as `{data.items[].field}`
+- [ ] `<Section>` nests at most one level deep
 - [ ] No inline fallback syntax is invented; fallbacks live outside the LMX string
 - [ ] `<Button>` text has no inline tags, but can contain variables; include `href` for clickable CTA buttons
 - [ ] `<CodeBlock>` treats braces literally
@@ -102,4 +108,5 @@ Before returning any LMX output, verify:
 - [ ] `<Columns>` has two to four `<ColumnItem>` children, with `widths` matching the column count when provided
 - [ ] Dynamic images use static `src` plus `dynamicSrc`, not variables in `src`
 - [ ] `<Icons color>` uses one of `#000000`, `#808080`, or `#ffffff`; `<Icon>` has no `color` attr
-- [ ] No legal footer, postal address, or unsubscribe block is added by hand; Loops adds required footer content automatically. A branded footer component can appear above it
+- [ ] No legal footer, postal address, or unsubscribe block is added by hand in email-message LMX; Loops adds required footer content automatically. A branded footer component can appear above it
+- [ ] Footer content (when editing footers) uses `{system.company_name}`, `{system.company_address}`, and `{system.mailing_list_name}` as needed, and `{contact.email}` only among contact properties
