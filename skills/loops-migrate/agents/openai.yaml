@@ -1,0 +1,4 @@
+interface:
+  display_name: "Loops Migration"
+  short_description: "Audit and migrate an email stack to Loops"
+  default_prompt: "Use $loops-migrate to audit this repository and propose a complete migration to Loops."
