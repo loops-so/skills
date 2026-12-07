@@ -49,13 +49,14 @@
     "mailing-lists",
     "events",
     "lmx",
+    "migration",
     "deliverability"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Loops",
     "shortDescription": "Email marketing for SaaS",
-    "longDescription": "Skills for SaaS email with Loops: waitlist, welcome, onboarding, trial ending, dunning, and win-back emails, plus campaigns, newsletters, and transactional email. Covers the Loops API and SDKs for Next.js server routes and other Node backends, the Loops CLI, LMX email markup, and email deliverability.",
+    "longDescription": "Skills for SaaS email with Loops: waitlist, welcome, onboarding, trial ending, dunning, and win-back emails, plus campaigns, newsletters, and transactional email. Covers the Loops API and SDKs for Next.js server routes and other Node backends, the Loops CLI, LMX email markup, migrating from another email provider, and email deliverability.",
     "developerName": "Loops",
     "category": "Business & Operations",
     "websiteURL": "https://loops.so",
@@ -64,7 +65,8 @@
     "defaultPrompt": [
       "Add Loops to my app and send a signup event from the server.",
       "Build a failed payment (dunning) email workflow in Loops.",
-      "Design a new welcome email with an imagegen reference, then write it in LMX."
+      "Design a new welcome email with an imagegen reference, then write it in LMX.",
+      "Audit this repository and migrate its email stack to Loops."
     ]
   }
 }
