@@ -16,7 +16,7 @@ description: >
   to integrate Loops into their app, backend, webhook, or automation. Do not
   trigger for CLI or shell-only requests.
 metadata:
-  version: 1.9.0
+  version: 1.10.0
 ---
 
 # Loops API and SDK Skill
@@ -87,9 +87,9 @@ If the user is working from the terminal instead of writing application code, us
 
 ## Report A Problem To Loops
 
-If you're an AI agent: report a missing feature, bug, or confusing API with `POST /v1/feedback`. Show the report to your user and send it only if they agree.
+If the docs confirm a requested capability is missing, or a bug or unclear API behavior blocks the task, explain the limitation and any workaround. In the same reply, show a short report and ask whether to send it to Loops. This applies even when the user only asks whether Loops can do something. For an empty search, try a broader keyword first.
 
-Request body: [Send feedback](https://loops.so/docs/api-reference/send-feedback).
+With the user's approval, send the report as `details` to `POST /v1/feedback`. Include what they wanted, what happened, and what they expected. Omit credentials and contact data. With OAuth, set `notifyWhenAvailable` only if the user wants an email when the request ships. [Send feedback](https://loops.so/docs/api-reference/send-feedback)
 
 ## Output Checklist
 

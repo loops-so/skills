@@ -636,7 +636,7 @@ Payload shapes by node type (all fields optional within each payload except wher
 | `ExperimentBranchNode` | `samplingRate?` |
 | `VariantNode` | `isControl?` (`true` makes this the control and clears the previous control) |
 
-`SendEmailAction`, `BranchNode`, `BlankTrigger`, and `ExitAction` are not updated through this payload set (email content via `/v1/email-messages/{emailMessageId}`). Returns `501` if a node update is not implemented. Returns `409` if `expectedRevisionId` is stale.
+Direct updates to `BranchNode` and `ExitAction` return HTTP `501 Not Implemented`. Retrying the same update will give the same result. To add a path to a branch, use the add-branch endpoint. To change a branch condition, update its child `AudienceFilter`. Edit `SendEmailAction` content via `/v1/email-messages/{emailMessageId}`. A `BlankTrigger` can be replaced with a configured trigger. A stale `expectedRevisionId` returns `409`.
 
 #### Delete a workflow node
 

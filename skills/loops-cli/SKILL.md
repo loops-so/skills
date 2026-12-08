@@ -12,7 +12,7 @@ description: >
   "loops agent-context", "brew install loops-so/tap/loops", or any time the user
   wants to use Loops from the shell instead of application code.
 metadata:
-  version: 1.2.0
+  version: 1.3.0
 ---
 
 # Loops CLI Skill
@@ -63,6 +63,12 @@ Official references:
   Read `references/cli.md`. For LMX markup itself, also use the `loops-lmx` skill.
 
 If the task becomes application-code integration or exact HTTP payload design beyond the CLI, use the `loops-api` skill.
+
+## Report A Problem To Loops
+
+If a command or flag looks missing, check `loops agent-context` or the command's `--help` for the supported spelling. If the CLI lacks an operation the user needs, explain any API workaround. For a confirmed gap, bug, or confusing behavior, show a short report in the same reply and ask whether to send it to Loops.
+
+With the user's approval, send the report as `details` to `POST /v1/feedback` through the authenticated Loops MCP or API. Include the command and expected result, omitting credentials and contact data. [Send feedback](https://loops.so/docs/api-reference/send-feedback)
 
 ## Output Checklist
 
