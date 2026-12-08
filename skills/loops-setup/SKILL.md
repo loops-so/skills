@@ -32,6 +32,7 @@ Read `references/setup-checklist.md` before the proposal and again before verify
 - The user's approval of the proposal covers repository changes and draft Loops resources; do not ask again for those. Ask separately, naming the exact action, before installing packages, sending an event, sending any email (including a test or preview, and only to the user's own address), publishing, activating a workflow, or importing contacts.
 - DNS changes belong to the user. Copy records from the Loops domain settings; never guess them.
 - Check the live OpenAPI spec at `https://app.loops.so/openapi.json` once per run when an endpoint detail matters.
+- If a confirmed Loops limitation blocks a requested setup step, draft a one-sentence report in `Needs a separate yes` and ask whether to send it to Loops. Omit credentials and contact data. Submit it via [`POST /v1/feedback`](https://loops.so/docs/api-reference/send-feedback) only if the user approves that report. Put missing keys and pending domain verification in the setup follow-ups.
 - Keep every message short by default: one screen, decision first, progress updates in one line. Use the checklist's templates and offer `Say details` for the full plan or log; never hide what will change or what needs a separate yes.
 
 ## Phase 1: Read and propose without changes
