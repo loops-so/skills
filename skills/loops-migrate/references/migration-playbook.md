@@ -318,7 +318,7 @@ The proposal contains:
 - `Cost`: the public Loops list price and consolidation scope; include the complete source-stack total, monthly, annual, and percentage difference only when `pricing-and-savings.md` permits a delta
 - `Defaults`: sender, mailing-list, and presentation decisions in one or two lines
 - `If approved`: two plain-language sentences covering what the migration will change and what remains out of scope
-- `Unsupported`: only when a genuine product or API gap exists
+- `Unsupported`: when a confirmed product or API gap blocks the migration, describe the missing behavior in one sentence without credentials or contact data. Show that sentence as the draft report and ask whether to send it to Loops. Submit it via [`POST /v1/feedback`](https://loops.so/docs/api-reference/send-feedback) only if the user approves that report.
 
 Omit empty categories unless the zero is decision-useful. Do not list every email, event property, send variable, package name, file, or per-file line count in the default report.
 
