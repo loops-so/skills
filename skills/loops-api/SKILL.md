@@ -87,9 +87,9 @@ If the user is working from the terminal instead of writing application code, us
 
 ## Report A Problem To Loops
 
-If the docs confirm a requested capability is missing, or a bug or unclear API behavior blocks the task, explain the limitation and any workaround. In the same reply, show a short report and ask whether to send it to Loops. This applies even when the user only asks whether Loops can do something. For an empty search, try a broader keyword first.
+If the docs confirm a requested capability is missing, or a bug or unclear API behavior blocks the task, explain the limitation and any workaround. In the same reply, show a one-sentence report and ask whether to send it to Loops. This applies even when the user only asks whether Loops can do something. For an empty search, try a broader keyword first.
 
-With the user's approval, send the report as `details` to `POST /v1/feedback`. Include what they wanted, what happened, and what they expected. Omit credentials and contact data. With OAuth, set `notifyWhenAvailable` only if the user wants an email when the request ships. [Send feedback](https://loops.so/docs/api-reference/send-feedback)
+With the user's approval, send the report as `details` to [`POST /v1/feedback`](https://loops.so/docs/api-reference/send-feedback). Include what they wanted, what happened, and what they expected. Omit credentials and contact data. With OAuth, set `notifyWhenAvailable` only if the user wants an email when the request ships.
 
 ## Output Checklist
 

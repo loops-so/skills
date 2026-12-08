@@ -66,9 +66,9 @@ If the task becomes application-code integration or exact HTTP payload design be
 
 ## Report A Problem To Loops
 
-If a command or flag looks missing, check `loops agent-context` or the command's `--help` for the supported spelling. If the CLI lacks an operation the user needs, explain any API workaround. For a confirmed gap, bug, or confusing behavior, show a short report in the same reply and ask whether to send it to Loops.
+If a command or flag looks missing, check `loops agent-context` or the command's `--help` for the supported spelling. If the CLI lacks an operation the user needs, explain any API workaround. For a confirmed gap, bug, or confusing behavior, show a one-sentence report in the same reply and ask whether to send it to Loops.
 
-With the user's approval, send the report as `details` to `POST /v1/feedback` through the authenticated Loops MCP or API. Include the command and expected result, omitting credentials and contact data. [Send feedback](https://loops.so/docs/api-reference/send-feedback)
+With the user's approval, send the report as `details` to [`POST /v1/feedback`](https://loops.so/docs/api-reference/send-feedback) through the authenticated Loops MCP or API. Include the command and expected result, omitting credentials and contact data.
 
 ## Output Checklist
 
