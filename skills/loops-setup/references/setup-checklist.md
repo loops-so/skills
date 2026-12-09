@@ -29,13 +29,14 @@ Name the exact action and wait for a yes before each:
 
 1. In Loops domain settings, add the domain and copy the exact records.
 2. The user adds them at their DNS host. If the domain already sends mail elsewhere, merge SPF into the existing record (one SPF record per host, under 10 lookups) and leave other DKIM records and `_dmarc` in place. Never change the root `MX`.
-3. Wait for Loops to show the domain as verified, then create or publish email content.
+3. Get the domain records page link from Loops domain settings (`https://app.loops.so/sending-domain/<id>/domain-records`) and poll the same URL with `.json` appended instead of asking the user whether DNS is done. It returns `verified` (DMARC excluded), `providerStatus` (`mx`, `dkim`), and `records`, each with `group`, `type`, `name`, `expectedValue`, `currentValue`, and `status` (`CorrectValue`, `WrongValue`, or `NotFound`). Report each record that is not `CorrectValue`.
+4. Without a signed-in Loops session the response is the last saved check, which Loops refreshes in the background. Poll every few minutes; if it stays stale after a DNS change, ask the user to reload the records page in Loops, which re-checks. Create or publish email content only once `verified` is `true`.
 
 ## Verification
 
 - Repository: the project's own lint, typecheck, and tests pass; the key is read only from the environment; the env example lists `LOOPS_API_KEY=` with no value; no key value appears in the diff or history; no local or test base URL is left in code.
 - Behavior: a stubbed-request test shows user creation upserts the contact, profile updates send only changed fields, the transactional call site passes the expected `{data.*}` variables and idempotency key, and missing configuration fails clearly.
-- Account: `GET /v1/api-key` matches the intended team; created resources read back as drafts; Guardian reports no errors on each email.
+- Account: `GET /v1/api-key` matches the intended team; the domain's `domain-records.json` shows `verified: true`; created resources read back as drafts; Guardian reports no errors on each email.
 - After the user approves them: the first event appears in Loops, the test email arrives at the user's address with `dkim=pass`, and the welcome workflow is activated.
 
 ## Proposal template
