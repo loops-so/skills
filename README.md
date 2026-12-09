@@ -27,6 +27,7 @@ npx skills add loops-so/skills --global --skill loops-cli
 npx skills add loops-so/skills --global --skill loops-lmx
 npx skills add loops-so/skills --global --skill loops-email-sending-best-practices
 npx skills add loops-so/skills --global --skill loops-migrate
+npx skills add loops-so/skills --global --skill loops-setup
 ```
 
 Project-level installs are also supported. Omit `--global` if you want the skills scoped to the current repository instead of user-level.
@@ -72,8 +73,8 @@ In the Cursor desktop app:
 
 | Platform        | Typical invocation                                                                                       |
 | --------------- | -------------------------------------------------------------------------------------------------------- |
-| **Claude Code** | `/loops-api`, `/loops-cli`, `/loops-lmx`, `/loops-email-sending-best-practices`, `/loops-migrate`  |
-| **Cursor**      | `/loops-api`, `/loops-cli`, `/loops-lmx`, `/loops-email-sending-best-practices`, `/loops-migrate` in Agent chat (type `/`) |
+| **Claude Code** | `/loops-api`, `/loops-cli`, `/loops-lmx`, `/loops-email-sending-best-practices`, `/loops-migrate`, `/loops-setup`  |
+| **Cursor**      | `/loops-api`, `/loops-cli`, `/loops-lmx`, `/loops-email-sending-best-practices`, `/loops-migrate`, `/loops-setup` in Agent chat (type `/`) |
 | **Codex**       | Describe the task, or `@loops` / `@` and choose a skill                                                  |
 
 ## Verify install
@@ -92,7 +93,7 @@ After installation, try a task that should trigger one of the skills:
 
 This repo currently ships:
 
-- five installable skills that auto-load when relevant
+- six installable skills that auto-load when relevant
 - detailed reference files for API, SDK, CLI, LMX, and email-program guidance
 
 This repo does not currently ship:
@@ -168,6 +169,24 @@ Example prompts:
 - "Send a transactional email from the terminal."
 
 Skill file: [skills/loops-cli/SKILL.md](./skills/loops-cli/SKILL.md)
+
+### `loops-setup`
+
+Use this skill when you need to:
+
+- add Loops to an app that does not send email yet
+- wire the API key, a server-side client, and contact sync on signup
+- create a first transactional email and a welcome workflow as drafts
+- get a step-by-step sending-domain and verification checklist
+
+It reads the repository and proposes a plan first, and changes nothing until you approve it. For an app that already sends email through another provider, use a migration instead.
+
+Example prompts:
+
+- "Set up Loops in this app."
+- "Add Loops to my Next.js app and send a welcome email on signup."
+
+Skill file: [skills/loops-setup/SKILL.md](./skills/loops-setup/SKILL.md)
 
 ### `loops-email-sending-best-practices`
 
@@ -266,6 +285,9 @@ skills/
     SKILL.md
     references/
   loops-email-sending-best-practices/
+    SKILL.md
+    references/
+  loops-setup/
     SKILL.md
     references/
 .cursor-plugin/plugin.json       # Cursor install
