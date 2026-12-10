@@ -174,6 +174,7 @@ Skill file: [skills/loops-cli/SKILL.md](./skills/loops-cli/SKILL.md)
 
 Use this skill when you need to:
 
+- add email (welcome, onboarding, transactional, or notifications) to an app that does not send email yet
 - add Loops to an app that does not send email yet
 - wire the API key, a server-side client, and contact sync on signup
 - create a first transactional email and a welcome workflow as drafts
@@ -185,6 +186,7 @@ Example prompts:
 
 - "Set up Loops in this app."
 - "Add Loops to my Next.js app and send a welcome email on signup."
+- "Add email to this app."
 
 Skill file: [skills/loops-setup/SKILL.md](./skills/loops-setup/SKILL.md)
 
