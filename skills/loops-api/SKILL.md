@@ -2,21 +2,21 @@
 name: loops-api
 description: >
   Use this skill whenever the user wants to integrate Loops from application
-  code, backend services, webhook handlers, or server-side automation. This
-  includes the Loops HTTP API and official SDKs for server-side contact,
-  contact-property, mailing-list, event, API-key-validation,
-  transactional-email, content editing (campaigns, groups, audience segments,
-  email messages, themes, and components), workflow graph/node mutation,
-  metrics, and inbound Loops webhooks. Trigger on phrases like "Loops API",
-  "Loops SDK", "create a campaign via API", "update email message LMX",
-  "create a theme via API", "create a workflow via API", "add a workflow node",
-  "campaign metrics", "workflow group", "Loops webhook",
-  "send a Loops event from my app", "add a contact to Loops in a webhook",
-  "send a transactional email from backend code", or any time the user wants
-  to integrate Loops into their app, backend, webhook, or automation. Do not
-  trigger for CLI or shell-only requests.
+  code, backend services, webhook handlers, or server-side automation: the HTTP
+  API and official SDKs for contacts, contact properties, mailing lists,
+  events, transactional email, campaigns, email messages, themes, components,
+  workflows and workflow nodes, metrics, and inbound Loops webhooks. Load it
+  before writing any Loops call; it covers the gotchas that break integrations:
+  a transactional send takes a published email's transactionalId plus data
+  variables, not raw HTML or a subject (content lives in Loops, written in
+  LMX); transactional recipients only become contacts with addToAudience: true;
+  event names must match a workflow's event trigger exactly; create custom
+  contact properties with the right type before syncing them. Trigger on "Loops
+  API", "Loops SDK", "send a Loops event", "send a transactional email from
+  backend code", "Loops webhook", or any Loops integration in an app or
+  backend. Not for CLI or shell-only requests.
 metadata:
-  version: 1.9.0
+  version: 1.9.1
 ---
 
 # Loops API and SDK Skill

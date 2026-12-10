@@ -7,12 +7,14 @@ description: >
   welcome workflow. Use whenever the user asks to add email, send email, add
   onboarding or welcome emails, add transactional email, set up email
   notifications, or pick an email provider for an app that doesn't send email
-  yet, as well as when they ask to set up or add Loops. When the user asks for
-  the work itself, state a short plan and make the repository changes; when
-  they ask for a plan or review, propose first and wait. Do not use
-  when the repository already sends email through another provider (use
-  loops-migrate), or for a single API call, CLI command, or email design (use
-  loops-api, loops-cli, or loops-lmx).
+  yet, and when they ask to set up or add Loops. It covers what trips up first
+  integrations: email content lives in Loops, not raw HTML in API calls;
+  transactional sends need a published email's ID; a workflow's event trigger
+  must match the event name the app sends. When the user asks for the work,
+  state a short plan and make the repository changes; for a plan or review,
+  propose first and wait. Not for repositories that already send email through
+  another provider (use loops-migrate), or a single API call, CLI command, or
+  email design (use loops-api, loops-cli, or loops-lmx).
 metadata:
   version: 0.1.0
 ---
