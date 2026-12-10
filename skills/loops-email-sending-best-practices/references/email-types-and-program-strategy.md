@@ -6,6 +6,8 @@
 - https://loops.so/docs/guides/lifecycle-emails
 - https://loops.so/docs/guides/onboarding-emails
 - https://loops.so/docs/guides/product-updates
+- https://loops.so/docs/guides/onboarding-completion
+- https://loops.so/docs/workflows
 - https://loops.so/docs/guides/open-rates
 - https://loops.so/docs/deliverability/understanding-email-open-rates
 
@@ -15,9 +17,10 @@
   - one-off send
   - same message to a segment or broad audience
   - good for newsletters, product updates, investor updates, feedback asks
-- Loop / lifecycle automation:
+- Workflow / lifecycle automation:
   - triggered by contact changes or events
   - good for onboarding, activation, retention, re-engagement, dunning, and check-ins
+  - in Loops, the app sends events (`sendEvent`) and updates contact properties (`updateContact`); timers, audience filters, and branches in the workflow decide who gets each email and when
 - Transactional:
   - triggered by a specific user action
   - good for password resets, confirmations, receipts, shipping, login links
@@ -32,8 +35,9 @@
   - re-engagement
   - dunning
   - re-activation
-- In Loops, the common pattern is one loop per lifecycle state, often keyed by a custom contact property such as `subscriptionStatus`.
+- In Loops, the common pattern is one workflow per lifecycle state, often keyed by a custom contact property such as `subscriptionStatus`.
 - Favor triggers tied to real product state changes instead of arbitrary schedules whenever possible.
+- For a nudge that should stop once the user activates (for example, "reminder after 3 days unless they created a project"), write the activation fact to the contact when it happens and put a timer, then an audience filter on that property set to **All following nodes**, before the email. Contacts who activated during the wait are removed from the workflow when they reach the filter. Avoid rebuilding this as a scheduled job in the app. Recipe: https://loops.so/docs/guides/onboarding-completion
 
 ## New-Sender Strategy
 
