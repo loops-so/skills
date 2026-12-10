@@ -54,14 +54,15 @@ Read `references/setup-checklist.md` before the proposal and again before verify
 ## Phase 2: Set up (after approval, or straight after the plan in build mode)
 
 1. Work on a new branch using the repository's branch convention. If Git metadata is read-only, leave the changes uncommitted and say so; never commit in a copy elsewhere.
-2. Verify the team with `GET /v1/api-key` before any account write. Without `LOOPS_API_KEY`, do the repository work in steps 3 to 8 and list the account steps (properties, transactional email, workflow) as follow-ups.
+2. Verify the team with `GET /v1/api-key` before any account write. Without `LOOPS_API_KEY`, do the repository work in steps 3 to 9 and list the account steps (properties, transactional email, workflow) as follow-ups.
 3. Add one server-side Loops module: the official SDK when the language has one, otherwise the existing HTTP client or the standard library. Default the base URL to `https://app.loops.so/api`, back off on `429`, and pass `Idempotency-Key` on retried sends. Add `LOOPS_API_KEY=` with an empty value to the env example file.
 4. On user creation, upsert the contact by `userId` and email, applying the checklist's consent default: a marketing opt-in becomes mailing-list membership, and only an opt-out of all email sets `subscribed: false`. On profile updates, send changed fields only and leave `subscribed` and `mailingLists` out unless the user just changed consent.
 5. Create the contact properties the sync writes before the first write. Mailing lists are created in the dashboard; store the list ID in configuration.
 6. Create the first transactional email as a draft (content via `loops-lmx`, `{data.*}` from the call site) and change that call site to send it by an ID stored in configuration.
 7. Send a signup event from user creation and create the welcome workflow as a draft. Its event trigger works only after the event name exists in Loops; a first real event registers it.
-8. If the app keeps a consent or bounce flag on its user records, in any store, add a signed Loops webhook handler that writes `contact.unsubscribed` and `contact.mailingList.unsubscribed` back. Registering the URL in the dashboard is a follow-up.
-9. If the API reports no sending domain, finish the repository work and make domain setup the first follow-up; transactional emails and campaigns cannot be created until it is configured.
+8. For lifecycle email that depends on what the user does (for example, a reminder three days after signup only for users who haven't created a project), let Loops own the wait and the stop. The app writes the fact to the contact when it happens: update the contact by `userId` with a property such as `projectCreatedAt`, awaited in the same request. The workflow holds the timer, then an audience filter on that property (`is empty`) set to **All following nodes**, then the email. Do not add a scheduler, job table, or cron for it in the app. If an activated user still gets the reminder, fix the sync (awaited write, same `userId`, backfill users who activated before the sync shipped, filter scope) instead of moving the reminder into app code. Recipe: `https://loops.so/docs/guides/onboarding-completion`.
+9. If the app keeps a consent or bounce flag on its user records, in any store, add a signed Loops webhook handler that writes `contact.unsubscribed` and `contact.mailingList.unsubscribed` back. Registering the URL in the dashboard is a follow-up.
+10. If the API reports no sending domain, finish the repository work and make domain setup the first follow-up; transactional emails and campaigns cannot be created until it is configured.
 
 ## Phase 3: Verify and hand off
 

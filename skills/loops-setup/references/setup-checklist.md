@@ -13,6 +13,7 @@ Apply these without asking unless the repository or user says otherwise:
 - **Mailing list**: one list only when the app has an explicit newsletter or marketing opt-in.
 - **First transactional email**: the clearest existing product flow (password reset, invite, email verification). If the app has none, propose one and leave it as a follow-up.
 - **Welcome workflow**: event `signup` from user creation, one immediate welcome email, as a draft.
+- **Activation-gated reminders**: a contact property written when the user activates (for example `projectCreatedAt`), and in the workflow a timer, then an audience filter on that property set to All following nodes, then the email. No reminder scheduler in the app.
 - **Webhook**: only when the app keeps a consent or bounce flag on its user records, in any store.
 
 ## Needs separate approval
