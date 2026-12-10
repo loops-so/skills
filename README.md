@@ -180,7 +180,7 @@ Use this skill when you need to:
 - create a first transactional email and a welcome workflow as drafts
 - get a step-by-step sending-domain and verification checklist
 
-It reads the repository and proposes a plan first, and changes nothing until you approve it. For an app that already sends email through another provider, use a migration instead.
+When you ask for the work, it states a short plan and makes the repository changes; when you ask for a plan, it proposes first and changes nothing until you approve it. Account changes, test sends, and activation always wait for your yes. For an app that already sends email through another provider, use a migration instead.
 
 Example prompts:
 

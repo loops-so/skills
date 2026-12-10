@@ -19,7 +19,7 @@ Apply these without asking unless the repository or user says otherwise:
 
 Name the exact action and wait for a yes before each:
 
-- installing a package
+- installing a package (in build mode, the official Loops SDK is part of the requested change)
 - sending the first event (use the user's own address; it creates a contact and registers the event name)
 - sending a test email or preview (only to the user's own address)
 - publishing a transactional email or activating a workflow
