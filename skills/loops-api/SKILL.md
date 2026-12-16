@@ -16,7 +16,7 @@ description: >
   backend code", "Loops webhook", or any Loops integration in an app or
   backend. Not for CLI or shell-only requests.
 metadata:
-  version: 1.9.1
+  version: 1.9.2
 ---
 
 # Loops API and SDK Skill
@@ -45,6 +45,22 @@ Use this skill when the user needs to:
 - validate credentials or troubleshoot Loops request behavior from code
 
 This skill is for implementation and operational usage, not broad email strategy or deliverability review.
+
+## Contacts, events and sends
+
+Check the installed SDK version before writing calls. The JavaScript SDK (`loops` v8) takes one options object per call. With REST, use the paths below relative to `https://app.loops.so/api/v1/`.
+
+| Operation | JavaScript SDK | REST method, path and JSON |
+| --- | --- | --- |
+| Update a contact | `updateContact({ userId, properties: { plan } })` | `PUT contacts/update` with `{ userId, plan }` |
+| Trigger a workflow and update state | `sendEvent({ userId, eventName, contactProperties: { plan }, headers })` | `POST events/send` with `{ userId, eventName, plan }` |
+| Send a published template | `sendTransactionalEmail({ transactionalId, email, dataVariables, addToAudience: false, headers })` | `POST transactional` with `{ transactionalId, email, dataVariables, addToAudience: false }` |
+
+Use `userId` alone for an existing contact. For REST, put contact fields at the top level. Reserve `eventProperties` for data specific to one event. Create custom fields before writing them.
+
+Only the event and transactional calls above accept `headers` in the SDK. Send the `Idempotency-Key` as an HTTP header. Reuse a stored key on retry. A duplicate-key `409` doesn't confirm success.
+
+Keep newsletters, promotional digests and opt-in sequences in campaigns or workflows so subscription preferences apply. A transactional email is for an individual service message such as a receipt or a requested password reset.
 
 ## Working Style
 

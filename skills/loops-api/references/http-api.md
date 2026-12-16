@@ -741,7 +741,7 @@ To avoid duplicate sends on retries, pass an idempotency key:
 Idempotency-Key: unique-id-max-100-chars
 ```
 
-Returns `409` if the same key was used before.
+Generate a key once per logical operation, persist it with the payload and reuse it on retry. Reusing a key within 24 hours returns `409`. A key can be reserved before processing completes. Reconcile with the saved response or message activity before retrying under a new key.
 
 ### Transactional Emails
 
@@ -774,7 +774,7 @@ POST /v1/transactional
 
 Attachments must be enabled on your account before use. Contact `help@loops.so` to enable them.
 
-Supports the `Idempotency-Key` header (max 100 characters) the same way as events. Returns `400` if the transactional email is not published.
+Supports the `Idempotency-Key` header (max 100 characters) the same way as events. Returns `400` if the transactional email is not published. On success, store the returned `emailId` to correlate the queued message with `email.id` on a delivery or bounce webhook.
 
 #### List transactional emails
 
