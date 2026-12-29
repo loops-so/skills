@@ -13,7 +13,7 @@ description: >
   user explicitly overrides a rule. Do not trigger for Loops HTTP API, SDK, or
   CLI questions unless email body content is also involved.
 metadata:
-  version: 1.1.18
+  version: 1.1.19
 ---
 
 # LMX Skill
@@ -86,7 +86,9 @@ Before returning any LMX output, verify:
 - [ ] Variables use explicit LMX namespaces and only appear where supported: inline content, button text, `<Button href>`, `<Link href>`, `<Icon href>`, `<Image alt/href/dynamicSrc>`, `<Section href>`, and the whole value of `<Section if>` and `<For variable>`
 - [ ] Variable namespaces match the email type: campaigns use `{contact.apiName}`; workflow emails use `{contact.apiName}` and/or `{event.propertyName}`; transactional emails use `{data.variableName}` (not unprefixed `{variableName}` or `{DATA_VARIABLE:...}`)
 - [ ] `<For variable="{data.items}">` appears only in transactional emails, has at least one block child, and reads item fields as `{data.items[].field}`
-- [ ] `<Section>` nests at most one level deep
+- [ ] `<Section>` contains at most two levels of nested `<Section>`
+- [ ] No `<Component>` is inside another `<Component>`, and no `<For>` is inside another `<For>`, at any depth
+- [ ] Nested list items use `<ListItem indent="1">` (up to `"4"`), not a list inside `<ListItem>`
 - [ ] No inline fallback syntax is invented; fallbacks live outside the LMX string
 - [ ] `<Button>` text has no inline tags, but can contain variables; include `href` for clickable CTA buttons
 - [ ] `<CodeBlock>` treats braces literally
