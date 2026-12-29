@@ -62,12 +62,12 @@ Nesting summary:
 - `<H1>`, `<H2>`, `<H3>`, `<Paragraph>`, `<Quote>`, `<ListItem>` -> inline content.
 - `<Button>` -> text content with variables allowed, but no inline formatting tags.
 - `<CodeBlock>` -> raw literal text; variables are not parsed.
-- `<OrderedList>`, `<UnorderedList>` -> one or more `<ListItem>` children.
+- `<OrderedList>`, `<UnorderedList>` -> one or more `<ListItem>` children. Lists do not go inside `<ListItem>`; set `indent` on the item instead.
 - `<Columns>` -> two to four `<ColumnItem>` children.
 - `<ColumnItem>` -> block tags, excluding `<Style>` and nested `<Columns>`.
-- `<Component>` -> block tags, excluding `<Style>` and nested `<Component>`.
-- `<Section>` -> block tags, excluding `<Style>`. A section can hold one level of nested `<Section>`; a nested section cannot hold another.
-- `<For>` -> one or more block tags, excluding `<Style>`.
+- `<Component>` -> block tags, excluding `<Style>` and nested `<Component>` at any depth.
+- `<Section>` -> block tags, excluding `<Style>`. A section can hold up to two levels of nested `<Section>` (three sections deep in total).
+- `<For>` -> one or more block tags, excluding `<Style>` and nested `<For>` at any depth.
 - `<Icons>` -> one to 100 `<Icon />` children.
 - Self-closing with no children: `<Image />`, `<Divider />`, `<Br />`, `<Icon />`, `<Style />`.
 
@@ -214,7 +214,7 @@ Line break inside inline content. Never top-level.
 
 ### 5.9 `<OrderedList>` / `<UnorderedList>` and `<ListItem>`
 
-Lists must contain at least one `<ListItem>`. `<ListItem>` accepts inline content and optional text block attributes except `align`.
+Lists must contain at least one `<ListItem>`. `<ListItem>` accepts inline content only.
 
 `<OrderedList>` attributes:
 
@@ -229,12 +229,22 @@ Lists must contain at least one `<ListItem>`. `<ListItem>` accepts inline conten
 | --- | --- | --- |
 | `align` | enum | `left`, `center`, `right` |
 
+`<ListItem>` attributes:
+
+| Attribute | Type | Notes |
+| --- | --- | --- |
+| `indent` | number | Nesting level, a whole number from `"0"` (default) to `"4"` |
+| text block attrs | mixed | All except `align` |
+
 ```xml
 <OrderedList start="3">
   <ListItem>First item</ListItem>
+  <ListItem indent="1">Nested item</ListItem>
   <ListItem>Second item with <Strong>bold</Strong></ListItem>
 </OrderedList>
 ```
+
+To make a nested list, set `indent` on the items instead of adding a list inside `<ListItem>`. Each level of an `<OrderedList>` has its own numbering.
 
 ### 5.10 `<Columns>` and `<ColumnItem>`
 
@@ -272,7 +282,7 @@ Two input forms are accepted:
 - Self-closing reference: `<Component componentId="cmp_123" />`
 - Explicit children: `<Component componentId="cmp_123"><Paragraph>Local override</Paragraph></Component>`
 
-Components cannot nest inside components.
+Components cannot nest inside components at any depth. For example, `<Component>` inside a `<Section>` inside another `<Component>` is not valid.
 
 | Attribute | Type | Required | Notes |
 | --- | --- | :---: | --- |
@@ -288,7 +298,7 @@ Components cannot nest inside components.
 
 ### 5.12 `<Section>`
 
-Clickable, styled, or conditional block container. Use sections to create layout cards, groups, or framed content areas around related blocks. Contains block tags. A section can contain one level of nested `<Section>`, and both levels can use `if`.
+Clickable, styled, or conditional block container. Use sections to create layout cards, groups, or framed content areas around related blocks. Contains block tags. A section can contain up to two levels of nested `<Section>`, and every level can use `if`.
 
 | Attribute | Type | Notes |
 | --- | --- | --- |
@@ -351,7 +361,7 @@ Repeats its children once per item in an array data variable. Transactional emai
 | --- | --- | --- |
 | `variable` | variable | One `{data.*}` array variable, such as `{data.items}` |
 
-Children are block tags, and at least one is required. Inside `<For>`, read a field of the current item with `{data.items[].field}`.
+Children are block tags, and at least one is required. Inside `<For>`, read a field of the current item with `{data.items[].field}`. `<For>` cannot nest inside another `<For>` at any depth, for example through a `<Section>`.
 
 ```xml
 <For variable="{data.items}">
@@ -596,7 +606,9 @@ If a user asks for fallback behavior in LMX output, mention that the LMX markup 
 | `{contact.firstName|there}` or similar fallback syntax | No inline fallback syntax exists in LMX; configure fallbacks outside the LMX string |
 | `<Image src="{contact.imageUrl}" />` | Use static `src` plus `dynamicSrc="{contact.imageUrl}"` |
 | `<For>` in a campaign or workflow email | Arrays are valid only in transactional email LMX |
-| `<Section>` inside a nested `<Section>` | Sections nest only one level deep |
+| `<For>` inside another `<For>`, or `<Component>` inside another `<Component>`, even through a `<Section>` or `<Columns>` | Not valid at any depth; restructure so they are siblings |
+| More than two levels of nested `<Section>` | Flatten the layout; a section can contain up to two levels of nested sections |
+| `<UnorderedList>` or `<OrderedList>` inside `<ListItem>` | Keep one list and set `indent` on the nested items: `<ListItem indent="1">` |
 | `<Columns>` with one or more than four `<ColumnItem>` children | Use two to four `<ColumnItem>` children |
 | `<Icon color="#f00" />` | Set `color` on `<Icons>` and use one of the allowed colors |
 | `<Icons color="#334155">` | Use `#000000`, `#808080`, or `#ffffff` |
