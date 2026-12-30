@@ -12,7 +12,7 @@ description: >
   "loops agent-context", "brew install loops-so/tap/loops", or any time the user
   wants to use Loops from the shell instead of application code.
 metadata:
-  version: 1.2.0
+  version: 1.2.1
 ---
 
 # Loops CLI Skill
@@ -42,7 +42,7 @@ This skill is for command-line usage, not application integrations or email-stra
 
 When this skill is active:
 
-1. Prefer `loops agent-context` for exact flags and the latest command shape.
+1. Use `loops <command> --help` for the exact flags of one command, or `loops agent-context` for command and flag details as JSON.
 2. Prefer the CLI for shell workflows, one-off operational tasks, credential validation, and quick troubleshooting.
 3. Use `--output json` when the result needs to feed another tool or script.
 4. Use named stored keys plus `--team` when the user works across multiple Loops teams.

@@ -3,6 +3,7 @@
 ## Contents
 
 - Source URLs
+- Find A Command Or Flag
 - When To Use The CLI
 - Installation
 - Auth And Configuration
@@ -16,7 +17,24 @@
 - https://github.com/loops-so/cli
 - https://github.com/loops-so/cli/blob/main/README.md
 
-Use `loops agent-context` when you need exact flags or the latest command shape. Current CLI is v0.13.x. If a command is missing locally, check `loops --version` and fall back to `loops agent-context`.
+## Find A Command Or Flag
+
+This file covers workflows and warnings. It does not list every command or flag. Read those from the installed CLI:
+
+```bash
+# Every command group
+loops --help
+
+# Usage and flags for one command
+loops contacts create --help
+
+# Command and flag details as JSON
+loops agent-context
+```
+
+`loops agent-context` also gives required flags and flags that cannot be combined. Its output is long, so use `--help` for one command.
+
+If a command here is missing locally, run `loops --version` and update the CLI.
 
 ## When To Use The CLI
 
@@ -166,15 +184,6 @@ loops api-key --output json
 
 Use this for a quick API-key check against the resolved config.
 
-### Agent discovery
-
-```bash
-loops agent-context
-loops --version
-```
-
-`agent-context` prints JSON describing every command, subcommand, and flag — useful when this reference is behind the installed CLI version.
-
 ### Skill install
 
 Install the Loops CLI skill so coding agents can discover and use the CLI:
@@ -184,481 +193,172 @@ loops skill install
 loops skill install --all --global -y
 ```
 
-- `--all` / `-a` — install every Loops skill
-- `--global` / `-g` — install globally
-- `-y` / `--yes` — skip confirmation prompts
+The first command installs only the CLI skill. `--all` installs every Loops skill. Both need `npx` on `PATH`.
 
-### Contacts
+### Contacts and lists
 
 ```bash
-# Find
-loops contacts find --email user@example.com
-loops contacts find --user-id usr_123 --output json
+loops contacts find --email user@example.com --output json
+loops lists list --output json
 
-# Create
 loops contacts create \
   --email user@example.com \
   --first-name Alex \
-  --last-name Chen \
-  --user-id usr_123 \
-  --user-group premium \
-  --source signup \
   --list cm_abc123=true \
-  --prop planName=Pro \
-  --contact-props ./contact-props.json
+  --prop planName=Pro
 
-# Update
-loops contacts update \
-  --email user@example.com \
-  --first-name Alex \
-  --source signup \
-  --list cm_abc123=false \
-  --prop planName=Unlimited \
-  --contact-props ./contact-props.json
-
-# Delete
-loops contacts delete --email user@example.com
-
-# Suppression
+loops contacts update --email user@example.com --prop planName=Unlimited
 loops contacts suppression check --email user@example.com
-loops contacts suppression remove --email user@example.com
 ```
 
-Useful contact flags:
-
-- `--email` / `-e`
-- `--user-id` / `-u`
-- `--first-name`, `--last-name`
-- `--subscribed` / `-s` `true|false` (omit on create unless you specifically want to unsubscribe or re-subscribe; new contacts are subscribed by default)
-- `--user-group`
-- `--source` (create and update; replaces the default `"API"`)
-- `--list id=true|false` (repeatable)
-- `--prop KEY=value` (repeatable)
-- `--contact-props path/to/file.json`
-
-Default-property flags such as `--first-name` and `--subscribed` take precedence over `--prop`. Identify a contact with `--email` or `--user-id` on find, update, delete, and suppression commands.
-
-### Contact properties
-
-```bash
-loops contact-properties list
-loops contact-properties list --custom
-loops contact-properties list --pick
-loops contact-properties create --name planName --type string
-```
-
-Use camelCase for property names. `--type` is one of `string`, `number`, `boolean`, or `date`. Some names are reserved and cannot be used.
-
-### Mailing lists
-
-```bash
-loops lists list
-loops lists list --pick
-loops lists list --output json
-```
-
-### Audience segments
-
-Used to target campaigns and to filter inside workflows.
-
-```bash
-# List / get
-loops audience-segments list
-loops audience-segments list --pick
-loops audience-segments get <segmentId>
-
-# Create with inline filter
-loops audience-segments create \
-  --name "Pro plan contacts" \
-  --filter '{"match":"all","conditions":[{"type":"property","key":"plan","operator":"equals","value":"pro"}]}'
-
-# Or load the filter from a file
-loops audience-segments create \
-  --name "Pro plan contacts" \
-  --description "Paid plan contacts" \
-  --filter-file ./filter.json
-```
-
-Useful audience-segment flags:
-
-- `--name` / `-n` (required on create)
-- `--description`
-- `--filter` (inline JSON) or `--filter-file`
-- `--per-page`, `--cursor`, `--pick` (list)
-
-The full audience filter schema lives in the API reference.
+- Omit `--subscribed` unless the user wants to change the subscription. New contacts are subscribed by default, and `true` can resubscribe someone who opted out.
+- Default-property flags such as `--first-name` take precedence over `--prop`.
+- Writing to a property that doesn't exist creates it, with a type taken from the value. `--prop` always sends a string, and JSON has no date type, so create number, boolean, and date properties with `loops contact-properties create` first. Use a camelCase name. Some names are reserved.
 
 ### Events
 
 ```bash
+loops event-patterns list --output json
 loops events send signup \
   --email user@example.com \
   --props ./event-props.json \
-  --contact-props ./contact-props.json \
-  --list list_123=true \
   --idempotency-key signup-user-123
 ```
 
-Useful event flags:
+- Event names are case-sensitive and must match the workflow trigger.
+- `--props` is a path to a JSON object of event properties, for example `{"plan":"Pro","trialDays":14}`. `--contact-props` updates the contact.
+- An event can start a workflow that emails a real person.
 
-- `--email` or `--user-id` (one required)
-- `--props path/to/file.json`
-- `--contact-props path/to/file.json`
-- `--list id=true|false`
-- `--idempotency-key`
-
-`--props` is a JSON object of event properties, for example `{"plan":"Pro","trialDays":14}`.
-
-### Event patterns
-
-Event names are case-sensitive.
+### Create, publish, and send a transactional email
 
 ```bash
-loops event-patterns list
-loops event-patterns list --per-page 20 --cursor abc123
-loops event-patterns get --name signup_completed
-loops event-patterns get --id <eventPatternId>
-```
+# Creates an empty draft. Save draftEmailMessageId and draftEmailMessageContentRevisionId.
+loops transactional create --name "Password reset" --output json
 
-### Transactional emails
-
-```bash
-# List
-loops transactional list
-loops transactional list --per-page 20 --cursor abc123 --output json
-loops transactional list --pick
-
-# Create a transactional email with an empty draft
-loops transactional create --name "Password reset"
-loops transactional create --name "Password reset" --transactional-group-id <groupId>
-
-# Get, open in the app, metrics
-loops transactional get <transactionalId>
-loops transactional get <transactionalId> --web
-loops transactional view <transactionalId>
-loops transactional metrics <transactionalId>
-
-# Ensure a draft, publish
-loops transactional draft <transactionalId>
-loops transactional publish <transactionalId>
-
-# Update name or group (edit content via email-messages)
-loops transactional update <transactionalId> --name "Password reset email"
-loops transactional update <transactionalId> --transactional-group-id <groupId>
-
-# Send
-loops transactional send <transactionalId> \
-  --email user@example.com \
-  -v firstName=Alex \
-  -v resetLink=https://example.com/reset \
-  --idempotency-key reset-user-123
-
-# Send with JSON vars and attachments
-loops transactional send <transactionalId> \
-  --email user@example.com \
-  -j ./vars.json \
-  -A ./invoice.pdf \
-  -a
-```
-
-`loops transactional draft` returns an existing draft unchanged, or creates one seeded from the latest published version when present.
-
-`transactional metrics` returns all-time delivery counters totalled across every published version: `sends`, `deliveries`, `spamReports`, `hardBounces`, `softBounces`. Every command that prints a transactional email includes a `url` field.
-
-Useful transactional flags:
-
-- `--email` (required on send)
-- `-a, --add-to-audience`
-- `-v, --var KEY=value` (repeatable)
-- `-j, --json-vars path/to/file.json`
-- `-A, --attachment path/to/file` (repeatable)
-- `--idempotency-key`
-- `--name` / `-n` (required on create and update)
-- `--transactional-group-id` (create/update)
-- `--web` / `-w` (`get`; equivalent to `view`)
-- `--per-page`, `--cursor`, `--pick` (list)
-
-The CLI also exposes a top-level alias with the same flags as `loops transactional send`:
-
-```bash
-loops send <transactionalId> --email user@example.com -v resetLink=https://example.com/reset
-```
-
-### Transactional groups
-
-```bash
-loops transactional-groups create --name "Account emails"
-loops transactional-groups create --name "Account emails" -d "Password resets and login alerts"
-loops transactional-groups list
-loops transactional-groups list --pick
-loops transactional-groups get <groupId>
-loops transactional-groups update <groupId> --name "Transactional emails"
-```
-
-Useful transactional-group flags:
-
-- `--name` / `-n` (required on create)
-- `--description` / `-d`
-- `--per-page`, `--cursor`, `--pick` (list)
-
-### Campaigns
-
-Create and edit draft campaigns. A sending domain must be configured before creating campaigns. `campaigns create` also creates an empty email message — use `email-messages update` for subject, sender, preview text, and LMX.
-
-```bash
-# List (auto-paginates unless --cursor is set)
-loops campaigns list
-loops campaigns list --per-page 20 --output json
-loops campaigns list --pick
-
-# Create a draft campaign
-loops campaigns create --name "Spring product announcement"
-loops campaigns create \
-  --name "March product update" \
-  --audience-segment-id <segmentId> \
-  --schedule-at 2026-07-01T12:00:00Z
-
-# Get, open in the app, metrics
-loops campaigns get <campaignId>
-loops campaigns get <campaignId> --web
-loops campaigns view <campaignId>
-loops campaigns metrics <campaignId>
-
-# Update a draft campaign
-loops campaigns update <campaignId> --name "Renamed announcement"
-loops campaigns update <campaignId> \
-  --campaign-group-id <groupId> \
-  --schedule-now
-```
-
-Useful campaign flags (create and update):
-
-- `--name` / `-n` (required on create)
-- `--campaign-group-id`
-- `--mailing-list-id` (pass `"null"` to clear)
-- `--audience-segment-id` (pass `"null"` to clear)
-- `--audience-filter` (inline JSON; pass `"null"` to clear) or `--audience-filter-file`
-- `--schedule-now` or `--schedule-at <ISO 8601 timestamp>`
-- `--web` / `-w` (`get`; equivalent to `view`)
-- `--per-page`, `--cursor`, `--pick` (list)
-
-`--audience-filter` and `--audience-filter-file` are mutually exclusive. A filter can be combined with `--audience-segment-id`: contacts must match both. Setting a segment without a filter (or a filter without a segment) clears the other, so pass both together to keep both.
-
-Every command that prints a campaign includes a `url` field. `campaigns metrics` returns all-time engagement counters for a **sent** campaign (`sends`, `opens`, `clicks`, `unsubscribes`, `spamReports`, `hardBounces`, `softBounces`). The API errors if the campaign has not been sent yet. Opens and clicks count sends, not events.
-
-### Campaign groups
-
-```bash
-loops campaign-groups create --name "Product updates"
-loops campaign-groups create --name "Product updates" -d "Launch and changelog emails"
-loops campaign-groups list
-loops campaign-groups list --pick
-loops campaign-groups get <groupId>
-loops campaign-groups update <groupId> --name "Weekly digest"
-```
-
-`--name` cannot be the reserved name `"Unsorted"`.
-
-Useful campaign-group flags:
-
-- `--name` / `-n` (required on create)
-- `--description` / `-d`
-- `--per-page`, `--cursor`, `--pick` (list)
-
-### Email messages
-
-```bash
-# Get message fields, LMX, and contentRevisionId
-loops email-messages get <emailMessageId>
-loops email-messages get <emailMessageId> --output json
-
-# Update draft content (requires a revision flag and at least one content field)
-loops email-messages update <emailMessageId> \
-  --expected-revision-id rev_123 \
-  --subject "Big spring updates" \
-  --preview-text "A quick look at what's new" \
+# Add the content
+loops email-messages update <draftEmailMessageId> \
+  --expected-revision-id <draftEmailMessageContentRevisionId> \
+  --subject "Reset your password" \
   --from-name "Loops" \
   --from-email hello \
-  --reply-to support@example.com \
   --lmx-file ./email.lmx
 
-# Or fetch the latest revision automatically (overwrites concurrent edits)
-loops email-messages update <emailMessageId> --force --lmx-file ./email.lmx
+loops email-messages guardian <draftEmailMessageId>
+loops transactional publish <transactionalId>
 
-# Send a test preview (repeatable --email)
-loops email-messages preview <emailMessageId> \
+loops transactional send <transactionalId> \
   --email user@example.com \
-  --email another@example.com \
-  --contact-prop firstName=Alex
-
-# Run Guardian content validation
-loops email-messages guardian <emailMessageId>
+  -v resetLink=https://example.com/reset \
+  --idempotency-key reset-user-123
 ```
 
-The owning campaign must be in `Draft` status for updates.
+- Only a published transactional email can be sent. `loops send` is an alias of `loops transactional send`.
+- To edit a published email, run `loops transactional draft <transactionalId>`. It returns the existing draft, or creates one from the published version. Update that draft and publish again.
+- A send to a new address creates a contact outside your audience. `--add-to-audience` puts the recipient in your audience, where they can get marketing email. Leave it out for recipients who did not ask for that.
+- Attachments must be enabled for the team.
 
-Preview variable flags depend on the parent type:
-
-- Campaign: `--contact-prop`
-- Workflow: `--contact-prop` and `--event-prop`
-- Transactional: `--var` / `-v` and `--json-vars` / `-j`
-
-Useful email-message flags:
-
-- `--expected-revision-id` / `-r` — pass `contentRevisionId` from a prior `get` or `campaigns create` (mutually exclusive with `--force`)
-- `--force` / `-f` — fetch the current revision and use it
-- `--subject`, `--preview-text`, `--from-name`, `--from-email`, `--reply-to`
-- `--cc`, `--bcc`, `--language-code`, `--email-format` (`styled` or `plain`)
-- `--contact-fallback`, `--event-fallback`, `--data-fallback` (repeatable `KEY=value`; each replaces all server-side fallbacks of that kind)
-- `--lmx` or `--lmx-file` (mutually exclusive)
-- `preview`: `--email` (repeatable; at least one required), `--contact-prop`, `--event-prop`, `-v`/`--var`, or `-j`/`--json-vars`
-
-`--from-email` is a username only (the part before `@`); the team's sending domain is appended automatically.
-
-At least one of `--subject`, `--preview-text`, `--from-name`, `--from-email`, `--reply-to`, `--lmx`, or `--lmx-file` is required on update.
-
-After a successful update, text output may include LMX `warnings`. JSON output includes them on the response object.
-
-### Themes
+### Create a draft campaign
 
 ```bash
-loops themes list
-loops themes list --pick
-loops themes get <themeId>
-loops themes create --name "Newsletter" --styles-file ./styles.json
-loops themes update <themeId> --name "Newsletter (dark)" --styles-file ./styles.json
+# Creates the campaign and an empty email message. Save emailMessageId and emailMessageContentRevisionId.
+loops campaigns create --name "Spring product announcement" --output json
+
+loops email-messages update <emailMessageId> \
+  --expected-revision-id <emailMessageContentRevisionId> \
+  --subject "Big spring updates" \
+  --from-name "Loops" \
+  --from-email hello \
+  --lmx-file ./email.lmx
+
+loops audience-segments list --output json
+loops campaigns update <campaignId> --audience-segment-id <segmentId>
+loops campaigns view <campaignId>
 ```
 
-`--styles-file` is a JSON object of theme styles, for example:
+- A sending domain must be configured first. Once a campaign leaves draft, only its name and group can change.
+- Target a campaign with a segment or a filter, not both. If both are set, the filter replaces the segment's conditions, so put every condition in the filter. Setting only one to a real value clears the other.
+- Pass `"null"` to clear the mailing list, segment, or filter. It clears only the field you pass it to.
+- The audience filter schema is in the API reference.
+- `loops campaigns metrics` returns an error until the campaign starts sending. Opens and clicks count sends, not events.
 
-```json
-{
-  "backgroundColor": "#ffffff",
-  "bodyColor": "#f5f5f5",
-  "textBaseColor": "#1a1a1a",
-  "textLinkColor": "#2563eb",
-  "buttonBodyColor": "#2563eb",
-  "buttonTextColor": "#ffffff",
-  "borderRadius": 8
-}
-```
-
-Style changes cascade to every email using the theme. `themes get` prints style fields for reference.
-
-### Components
+### Edit email messages
 
 ```bash
-loops components list
-loops components list --pick
-loops components get <componentId>
-loops components create --name "Header" --lmx-file ./header.lmx
-loops components update <componentId> --name "Header" --lmx-file ./header.lmx
+loops email-messages get <emailMessageId> --output json
+loops email-messages render <emailMessageId> --contact-prop firstName=Alex > email.html
+loops email-messages preview <emailMessageId> --email user@example.com
 ```
 
-`--lmx` and `--lmx-file` are mutually exclusive. Body changes cascade to every email using the component. `components get` prints the component LMX body.
+- Pass the latest `contentRevisionId` to `--expected-revision-id`, and keep the one each update returns. `--force` fetches the latest revision and uses that. It can overwrite someone else's edits, and it can still return a conflict if the email changes in between.
+- `--from-email` is a username only (the part before `@`). The team's sending domain is appended automatically.
+- `--contact-fallback`, `--event-fallback`, and `--data-fallback` add or change only the keys you pass. Other saved fallbacks stay.
+- An update can succeed with LMX `warnings`. Read them before publishing.
+- `render` writes HTML and sends nothing. `preview` sends a real email to each `--email` address.
+- For `render` and `preview`, campaigns accept `--contact-prop`, workflows also accept `--event-prop`, and transactional emails accept `--var` or `--json-vars`. System emails, such as the double opt-in email, accept none of these.
 
-### Uploads
-
-Upload files that can be used in email content.
+### Themes, components, and footers
 
 ```bash
-loops uploads create ./header.png
+loops themes list --output json
+loops themes get <themeId> --output json
+loops components list --output json
+loops components update <componentId> --lmx-file ./header.lmx
+loops footers list --output json
+```
+
+- Theme style changes and component body changes cascade to every email that uses them. Ask the user before updating a shared theme or component.
+- Footer content has its own draft. `loops footers variant update` changes the draft, and `loops footers variant publish` makes it live.
+- `loops footers set-default` can switch existing emails to the footer. Choose `--existing-emails` with the user.
+
+### Upload an image
+
+```bash
+loops uploads create ./header.png --output json
 ```
 
 Use the returned `finalUrl` in LMX `<Image src="..." />` tags.
 
-By default the CLI sniffs the MIME type from the file contents. Override it with `--content-type` if needed:
+### Build or change a workflow
 
 ```bash
-loops uploads create ./header.png --content-type image/png
-```
+loops workflows create --name "Welcome series" --output json
+loops workflows get <workflowId> --output json
+loops workflows nodes get <workflowId> <nodeId> --output json
 
-### Workflows
-
-Workflow write commands are available; the Workflow API is still evolving and is subject to change. Prefer `--output json` for complex node configuration.
-
-Workflow writes that modify an existing workflow accept `--expected-revision-id` from a prior `workflows get`. If the workflow has changed since then, the request is rejected with a conflict.
-
-```bash
-# List / get / open in the app
-loops workflows list
-loops workflows list --pick
-loops workflows get <workflowId>
-loops workflows get <workflowId> --web
-loops workflows view <workflowId>
-
-# Create / update (defaults to the Unsorted group)
-loops workflows create --name "Welcome series" --description "Onboarding emails for new signups"
-loops workflows create --name "Welcome series" --workflow-group-id <groupId>
-loops workflows update <workflowId> \
-  --name "Welcome series v2" \
-  --workflow-group-id <groupId> \
-  --expected-revision-id <revisionId>
-
-# Delete (re-run with --confirm if the workflow is sending or has queued contacts)
-loops workflows delete <workflowId>
-loops workflows delete <workflowId> --confirm
-
-# Change mailing list (pass "null" to clear)
-loops workflows change-mailing-list <workflowId> \
-  --mailing-list-id <listId>
-loops workflows change-mailing-list <workflowId> \
-  --mailing-list-id <listId> \
-  --dry-run \
-  --queued-contact-policy fail
-
-# Nodes
-loops workflows nodes get <workflowId> <nodeId>
-loops workflows nodes metrics <workflowId> <nodeId>
+# Add a timer before the exit node. Save the new node's id and workflowRevisionId.
 loops workflows nodes create <workflowId> \
   --insert-mode before \
-  --node-type SendEmailAction \
-  --to-node-id <nodeId>
-loops workflows nodes update <workflowId> <nodeId> \
-  --payload-file ./node.json \
-  --expected-revision-id <revisionId>
-loops workflows nodes delete <workflowId> <nodeId> --recursive
-loops workflows nodes add-branch <workflowId> <nodeId>
-loops workflows nodes reroute <workflowId> <nodeId> \
-  --new-target-node-id <targetNodeId>
+  --node-type TimerAction \
+  --to-node-id <exitNodeId> \
+  --expected-revision-id <revisionId> \
+  --output json
+
+# timer.json: {"typeName":"TimerAction","amount":3,"unit":"d"}
+loops workflows nodes update <workflowId> <createdNodeId> \
+  --payload-file ./timer.json \
+  --expected-revision-id <newRevisionId>
+
+# Check the effect on queued contacts first
+loops workflows nodes delete <workflowId> <createdNodeId> --dry-run
 ```
 
-`--insert-mode` is `between` (`--from-node-id` + `--to-node-id`), `before` (`--to-node-id`), or `after` (`--from-node-id`; source must have exactly one outgoing connection).
+- Save `workflowRevisionId` from `workflows get` and pass it to `--expected-revision-id` on each write. If it is `null`, leave the flag out. Use the one each node write returns for the next write. A stale value is rejected with a conflict.
+- `--payload-file` must include a `typeName` field. The trigger and exit nodes can't be deleted.
+- `workflows nodes update` doesn't accept `SendEmailAction` nodes. Write their email with `loops email-messages update`.
+- Deleting nodes or changing the mailing list can remove queued contacts. Run with `--dry-run` first. `--queued-contact-policy discard` removes them.
+- `loops workflows delete` refuses a workflow that is sending or has queued contacts. `--confirm` deletes it, stops sending, and cancels those contacts. Ask the user first.
 
-`--node-type` is one of `AudienceFilter`, `BranchNode`, `ExperimentBranchNode`, `TimerAction`, `SendEmailAction`, or `VariantNode`.
+### Groups
 
-`--payload-file` must include a `typeName` field identifying the node type. `--queued-contact-policy` is `fail` or `discard`. `--dry-run` reports queued-contact impact without applying the change. `--before-node-id` on `nodes create` is deprecated; use `--to-node-id`.
-
-`workflows get` returns metadata (including `url` and `workflowGroupId`) and a node summary table. Use `workflows nodes get` for full node configuration.
-
-`workflows nodes metrics` is only valid for `SendEmailAction` nodes. It returns the same engagement counters as `campaigns metrics`. A node that has not sent yet reports every counter as `0`.
-
-### Workflow groups
-
-Same shape as campaign groups and transactional groups.
+Campaigns, transactional emails, and workflows each have groups with the same commands:
 
 ```bash
-loops workflow-groups create --name "Onboarding"
-loops workflow-groups create --name "Onboarding" -d "Top of funnel"
-loops workflow-groups list
-loops workflow-groups list --pick
-loops workflow-groups get <groupId>
-loops workflow-groups update <groupId> --name "Activation"
+loops campaign-groups list --output json
+loops transactional-groups list --output json
+loops workflow-groups list --output json
 ```
 
-Useful workflow-group flags:
-
-- `--name` / `-n` (required on create)
-- `--description` / `-d`
-- `--per-page`, `--cursor`, `--pick` (list)
-
-### Dedicated sending IPs
-
-```bash
-loops dedicated-sending-ips
-```
-
-Lists the dedicated sending IP addresses assigned to the team.
+The name `"Unsorted"` is reserved.
 
 ### Completion
 
@@ -682,8 +382,8 @@ Bash completion requires the `bash-completion` package. PowerShell: `loops compl
 - Use named keys plus `loops auth use` when switching between Loops teams regularly.
 - Use `--team` when you want to override the active stored key for a single command.
 - Use `--debug` when you need to inspect request behavior from the terminal.
-- For campaign or transactional content editing, save `contentRevisionId` from `campaigns create`, `transactional draft`/`get`, or `email-messages get`, then pass it to `email-messages update --expected-revision-id`. Use `--force` only when overwriting concurrent edits is acceptable.
-- For workflow edits, save the revision from `workflows get` and pass `--expected-revision-id` on writes.
+- For campaign or transactional content editing, save the content revision ID and pass it to `email-messages update --expected-revision-id`. In JSON output it is `emailMessageContentRevisionId` from `campaigns create`, `draftEmailMessageContentRevisionId` from `transactional create` and `transactional draft`, and `contentRevisionId` from `email-messages get` and `email-messages update`. Use `--force` only when overwriting concurrent edits is acceptable.
+- For workflow edits, save the revision from `workflows get` and pass `--expected-revision-id` on writes, unless the revision is `null`.
 - Use `view` or `get --web` when the user wants the resource opened in the Loops app. Use `metrics` for all-time engagement/delivery counters.
 - Use `--lmx-file` for non-trivial LMX bodies; pair with the `loops-lmx` skill for valid markup.
-- If the user needs an exact flag or command not covered here, fall back to `loops agent-context`.
+- For an exact flag, run the command with `--help`, or read `loops agent-context`.
