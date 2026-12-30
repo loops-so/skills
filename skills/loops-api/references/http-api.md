@@ -1,6 +1,6 @@
 # Loops HTTP API and SDK Reference
 
-Verified against OpenAPI **1.21.2**.
+For endpoints and fields not covered here, read the live OpenAPI spec at https://app.loops.so/openapi.json.
 
 ## Contents
 
@@ -24,7 +24,7 @@ Verified against OpenAPI **1.21.2**.
 - https://loops.so/docs/sdks/php
 - https://loops.so/docs/sdks/ruby
 - https://loops.so/docs/webhooks
-- https://app.loops.so/openapi.json (OpenAPI 1.22.8)
+- https://app.loops.so/openapi.json
 
 ## Authentication
 
@@ -50,7 +50,12 @@ https://app.loops.so/api
 
 ## Rate Limits
 
-**10 requests per second per team.** Responses include `x-ratelimit-limit` and `x-ratelimit-remaining` headers. On limit, you will get HTTP 429, so implement exponential backoff retries.
+Default limits per team:
+
+- **Content API: 60 requests per rolling 60 seconds.** This applies to `/v1/campaigns`, `/v1/campaign-groups`, `/v1/components`, `/v1/email-messages`, `/v1/themes`, `/v1/transactional-emails`, `/v1/transactional-groups`, `/v1/uploads`, and `/v1/workflows`, including the paths under them.
+- **All other endpoints: 10 requests per second.** This includes contacts, events, and transactional sends with `POST /v1/transactional`.
+
+Responses normally include `x-ratelimit-limit` and `x-ratelimit-remaining` headers for the current window. On limit, you will get HTTP 429, so implement exponential backoff retries.
 
 ## Official SDKs
 
@@ -195,10 +200,18 @@ Custom property names should be camelCase. Valid types are `"string"`, `"number"
 #### List mailing lists
 
 ```
+GET /v1/mailing-lists?perPage=20&cursor=...
+```
+
+Returns paginated `data` with `id`, `name`, `description`, `isPublic`, and timestamps. Use the `id` values in `mailingLists` objects.
+
+Legacy (deprecated):
+
+```
 GET /v1/lists
 ```
 
-Returns `[{ id, name, description, isPublic }]`. Use the `id` values in `mailingLists` objects.
+Returns `[{ id, name, description, isPublic }]` without pagination. Prefer `GET /v1/mailing-lists`.
 
 ### Audience Segments
 
@@ -248,7 +261,7 @@ POST /v1/audience-segments
 
 ### Workflows
 
-Workflows are Loops automations (triggered emails, timers, branches, experiments, and more). The workflow API can list, create, and mutate workflow graphs and nodes. The workflow API must be enabled for your team; otherwise these endpoints return `401`.
+Workflows are Loops automations (triggered emails, timers, branches, experiments, and more). The workflow API can list, create, and mutate workflow graphs and nodes.
 
 #### Revision tokens and queued contacts
 
@@ -260,7 +273,7 @@ Destructive changes (delete nodes, change mailing list) can discard contacts que
 - Retry with `queuedContactPolicy: "discard"` to apply the change and discard those contacts.
 - Use `dryRun: true` to preview impact without mutating.
 
-Public workflows are limited to **400 nodes**. Generated children count toward that limit.
+Public workflows are limited to **400 nodes** by default. Generated children count toward that limit.
 
 #### Typical workflow build sequence
 
@@ -319,7 +332,7 @@ POST /v1/workflows
 }
 ```
 
-`name` is required. `description`, `mailingListId`, and `workflowGroupId` are optional (`mailingListId` may be `null`). When `workflowGroupId` is omitted, the workflow is added to the team's Unsorted group. Creates a draft workflow with a blank trigger and exit node. Returns a `SimplifiedWorkflow` including `url` and `workflowGroupId`. After creation, change the mailing list with `/v1/workflows/{workflowId}/mailing-list`. Returns `400` if the workflow group is not found.
+`name` is required. `description`, `mailingListId`, and `workflowGroupId` are optional (`mailingListId` may be `null`). When `workflowGroupId` is omitted, the workflow is added to the team's Unsorted group. Creates a draft workflow with a blank trigger and exit node. Returns a `SimplifiedWorkflow` including `url` and `workflowGroupId`. After creation, change the mailing list with `/v1/workflows/{workflowId}/mailing-list`. Returns `404` if the workflow group is not found.
 
 #### Get a workflow
 
@@ -397,7 +410,7 @@ Updates display properties and group. At least one of `name`, `description`, or 
 }
 ```
 
-Returns the updated `SimplifiedWorkflow`. Returns `409` if `expectedRevisionId` is stale.
+Returns the updated `SimplifiedWorkflow`. Returns `404` if the workflow or workflow group is not found, and `409` if `expectedRevisionId` is stale.
 
 #### Delete a workflow
 
@@ -669,7 +682,7 @@ Delete responses are one of:
 
 ### Event Patterns
 
-Event patterns are used by workflow `EventTrigger` nodes. The workflow API beta must be enabled; otherwise these endpoints return `401`.
+Event patterns are used by workflow `EventTrigger` nodes.
 
 #### List event patterns
 
@@ -741,7 +754,7 @@ To avoid duplicate sends on retries, pass an idempotency key:
 Idempotency-Key: unique-id-max-100-chars
 ```
 
-Returns `409` if the same key was used before.
+Returns `409` if the same key was used in the last 24 hours.
 
 ### Transactional Emails
 
@@ -770,11 +783,11 @@ POST /v1/transactional
 }
 ```
 
-`email` and `transactionalId` are required. `addToAudience: true` creates a contact from `email` if one does not already exist.
+`email` and `transactionalId` are required. A send to a new address creates a contact outside your audience. `addToAudience: true` puts the recipient in your audience, where they can get marketing email.
 
 Attachments must be enabled on your account before use. Contact `help@loops.so` to enable them.
 
-Supports the `Idempotency-Key` header (max 100 characters) the same way as events. Returns `400` if the transactional email is not published.
+Supports the `Idempotency-Key` header (max 100 characters) the same way as events. Returns `404` if the transactional email does not exist or is not published.
 
 #### List transactional emails
 
@@ -935,13 +948,13 @@ List and get responses return `id`, `name`, `description`, and timestamps.
 
 The API lets you create draft campaigns and set email-message content (subject, sender, preview text, LMX) from code. You can also set the campaign group, audience (mailing list, segment, or inline filter), and scheduling on create or while the campaign is still a draft.
 
-A sending domain must be configured before creating campaigns or reading email messages. Campaign and email-message writes only work while the campaign is in **Draft** status.
+A sending domain must be configured before creating campaigns or reading email messages. Once a campaign leaves **Draft** status, only its name and group can change, and its email message can't be edited.
 
 For LMX markup rules and design guidance, use the separate `loops-lmx` skill. Copy/paste workflow examples: [Campaigns API examples](https://loops.so/docs/api-reference/examples/campaigns).
 
 #### Typical workflow
 
-1. Optionally `GET /v1/campaign-groups`, `GET /v1/audience-segments`, and `GET /v1/lists` to discover group, segment, and mailing-list IDs.
+1. Optionally `GET /v1/campaign-groups`, `GET /v1/audience-segments`, and `GET /v1/mailing-lists` to discover group, segment, and mailing-list IDs.
 2. `POST /v1/campaigns` with `{ "name": "..." }` and optional `campaignGroupId`, `mailingListId`, `audienceSegmentId`, `audienceFilter`, or `scheduling` — saves `id`, `emailMessageId`, and `emailMessageContentRevisionId`.
 3. `GET /v1/themes` and `GET /v1/components`, then `GET /v1/themes/{themeId}` and `GET /v1/components/{componentId}` for likely matches.
 4. `POST /v1/email-messages/{emailMessageId}` — set subject, sender fields, and `lmx`; pass `emailMessageContentRevisionId` as `expectedRevisionId` on the first update.
@@ -952,11 +965,11 @@ For LMX markup rules and design guidance, use the separate `loops-lmx` skill. Co
 
 A draft campaign can be sent to different audience types:
 
-- **`mailingListId`** — send to a mailing list (`GET /v1/lists` for IDs).
+- **`mailingListId`** — send to a mailing list (`GET /v1/mailing-lists` for IDs).
 - **`audienceSegmentId`** — send to a saved segment (`GET /v1/audience-segments`).
 - **`audienceFilter`** — inline filter conditions (same tree shape as segment `filter`).
 
-All three options can be used together. If a mailing list is applied, the segment/filter is applied within that mailing list. If a filter is used with a segment, the filter is applied on top of the segment's saved filter — contacts must match both. 
+A mailing list can be combined with a segment or a filter, which then applies within that list. Use a segment or a filter, not both: if both are set, the filter replaces the segment's conditions, so put every condition in the filter.
 
 `audienceFilter` is a tree of conditions combined with `match: "all"` or `match: "any"`:
 
@@ -1097,7 +1110,7 @@ Returns all-time engagement counters for a **sent** campaign: `sends`, `opens`, 
 POST /v1/campaigns/{campaignId}
 ```
 
-Updates a draft campaign. At least one field is required. Returns `409` if the campaign is not in draft status. Returns `404` if the campaign, mailing list, or audience segment is not found.
+Updates a campaign. At least one field is required. A draft accepts every field. After that, only `name` and `campaignGroupId` can change, and a request with other supported fields returns `409`. Unknown fields return `400`. Returns `404` if the campaign, mailing list, or audience segment is not found.
 
 ```jsonc
 {
@@ -1112,7 +1125,7 @@ Updates a draft campaign. At least one field is required. Returns `409` if the c
 }
 ```
 
-Setting `audienceSegmentId` without `audienceFilter` clears any `audienceFilter` (and the reverse). When both are provided, the filter is applied on top of the segment — contacts must match both.
+Setting `audienceSegmentId` without `audienceFilter` clears any `audienceFilter` (and the reverse). Setting either one to `null` clears only that field. When both are provided, the filter replaces the segment's conditions.
 
 #### Email messages
 
@@ -1179,7 +1192,7 @@ Send a test preview to one or more addresses. The accepted variable fields depen
 - **Workflow** previews: `contactProperties` and `eventProperties`
 - **Transactional** previews: `dataVariables`
 
-Supplying a field the parent cannot reference returns `400`. Returns `429` when the daily preview limit (100 per team per rolling 24 hour window) is reached.
+Supplying a field the parent cannot reference returns `400`. Repeated addresses in a request count once. More than 20 unique addresses returns `400`. Each team can send previews to 100 recipients per rolling 24 hours by default. A request for more recipients than are left returns `429` and sends nothing.
 
 ```jsonc
 {
@@ -1302,7 +1315,7 @@ POST /v1/components
 }
 ```
 
-`name` and `lmx` are required. Returns `id`, `name`, and `lmx`. Returns `422` for invalid LMX. Returns `413` if the LMX body exceeds the size limit.
+`name` and `lmx` are required. Returns `id`, `name`, and `lmx`. Returns `422` for invalid LMX. Returns `413` if the LMX body is larger than **100 KB**.
 
 ##### Update a component
 
@@ -1331,7 +1344,7 @@ Supported `contentType` values: `image/jpeg`, `image/png`, `image/gif`, and `ima
 
 `contentLength` must be a positive integer no greater than **4,000,000 bytes** (4 MB). Returns `413` when the size limit is exceeded.
 
-Upload rate limit: **50 uploads per 24 hours** per team. Returns `429` with `maxUploads` and `windowHours` when exceeded. Contact support to raise the limit.
+Upload limit: **50 uploads per rolling 24 hours** per team by default. Over the limit, the complete request returns `429` with a `message`. Contact support to raise the limit.
 
 ##### Create an upload
 
@@ -1358,7 +1371,7 @@ POST /v1/uploads/{emailAssetId}/complete
 
 Use the returned `emailAssetId` as `{emailAssetId}` to finalize after the `PUT` upload succeeds. Success returns `emailAssetId` and `finalUrl`, which you can use in LMX `<Image src="..." />` attributes.
 
-Returns `400` if the upload id is missing or the uploaded file has an unsupported content type. Returns `404` if the upload is not found.
+Returns `400` if the uploaded file has an unsupported content type or is not a valid image. Returns `404` if the upload is not found. Returns `429` if the team is over its upload limit.
 
 ### Webhooks
 
@@ -1794,17 +1807,17 @@ curl -X POST https://app.loops.so/api/v1/contacts/create \
 
 | Status | Meaning | Fix |
 | --- | --- | --- |
-| 401 | Invalid API key, or workflow/content API not enabled | Check the key is correct and has not been revoked; confirm the workflow or content API is enabled for your team |
-| 400 | Bad request | Check required fields and value types |
-| 404 | Not found | Contact, transactional email, campaign, campaign group, transactional group, workflow group, audience segment, workflow, workflow node, event pattern, theme, component, email message, or upload ID does not exist |
-| 409 | Conflict | Email or userId already exists, idempotency key was reused, campaign is not draft, transactional email has no draft to publish, email message uses MJML or content cannot be parsed, email/workflow `expectedRevisionId` is stale, a reserved group name was used, or workflow delete needs `confirmDelete: true` because the workflow is sending or has queued contacts |
-| 413 | Payload too large | LMX body exceeds 100 KB (email messages) or the component LMX size limit, or upload `contentLength` exceeds 4 MB |
+| 401 | Invalid or expired API key, or an API that is not enabled for your team (footers) | Check the key is correct and has not expired or been revoked. If the message says the API is not enabled, contact support |
+| 400 | Bad request | Check required fields and value types. Also returned for a reserved group name, a campaign group, transactional group, or workflow mailing list that is not found when you assign it, and workflow edits that are not allowed while the workflow is sending |
+| 404 | Not found | Contact, transactional email, campaign, campaign group, transactional group, workflow group, audience segment, workflow, workflow node, event pattern, theme, component, email message, or upload ID does not exist, or the transactional email being sent is not published |
+| 409 | Conflict | Email or userId already exists, idempotency key was reused, campaign is not draft (except name and group changes), email message is not editable, transactional email has no draft to publish, email message uses MJML or content cannot be parsed, email/workflow `expectedRevisionId` is stale, or workflow delete needs `confirmDelete: true` because the workflow is sending or has queued contacts |
+| 413 | Payload too large | LMX body exceeds 100 KB (email messages and components), upload `contentLength` exceeds 4,000,000 bytes, or a transactional send body exceeds 4,194,304 bytes (the default) |
 | 422 | LMX failed to compile, draft failed validation / unsafe content, or a component body change would break emails using it | Fix invalid LMX, missing required LMX attributes, XML escaping, Guardian/publish validation issues, or incompatible component variables |
-| 429 | Rate limited, daily preview limit reached, or upload limit exceeded | Back off and retry |
+| 429 | Rate limited, preview limit reached, or upload limit exceeded | Back off and retry. The preview and upload limits use a rolling 24 hour window, so a quick retry will not help |
 | 501 | Not implemented | Requested workflow node update is not supported |
 | CORS error | Client-side request | Move the API call to your server |
 
-Most v1 contact, event, and transactional request body string values are limited to **500 characters**. LMX content on email-message updates follows the LMX payload limit.
+In contact create, update, and delete requests and event sends, each key can be up to **50 characters**. Each value can be up to **500 characters** by default, counted after JSON encoding. Each event property is checked separately against the same limits. A longer key or value returns `400`. These limits do not apply to transactional sends. LMX content on email-message updates follows the LMX payload limit.
 
 ---
 
@@ -1814,12 +1827,12 @@ Most v1 contact, event, and transactional request body string values are limited
 - **`addToAudience` on transactional**: Setting this to `true` when sending a transactional email will make sure the recipient is added to the audience for marketing emails.
 - **Finding your `transactionalId`**: Go to the Loops dashboard -> Transactional, or call `GET /v1/transactional-emails`.
 - **Transactional email lifecycle**: Create with `POST /v1/transactional-emails`, edit the draft via `/v1/email-messages/{draftEmailMessageId}`, publish with `POST /v1/transactional-emails/{id}/publish`, then send with `POST /v1/transactional`.
-- **Upload limits**: Max file size is 4 MB. Max 50 uploads per 24 hours per team.
+- **Upload limits**: Max file size is 4 MB. Max 50 uploads per rolling 24 hours per team by default.
 - **`fromEmail` on email messages**: Pass only the sender username, such as `"updates"`, not `"updates@example.com"`.
 - **Content revision IDs**: After `POST /v1/campaigns`, use `emailMessageContentRevisionId` as the first `expectedRevisionId`. After each `POST /v1/email-messages/{id}`, save `contentRevisionId` for the next update.
 - **Themes and components before LMX**: List and get themes/components so `<Style themeId="..." />` and `<Component componentId="..." />` reference real IDs. Create or update with `POST /v1/themes` and `POST /v1/components`. Style and LMX body updates cascade to emails using that asset; responses include `affectedEmailCount`.
-- **Draft-only writes**: Campaign and email-message updates return `409` once a campaign leaves draft status.
-- **Campaign audience**: Target a `mailingListId`, `audienceSegmentId`, and/or inline `audienceFilter`. Setting a segment without a filter (or a filter without a segment) clears the other; pass both to apply the filter on top of the segment.
+- **Draft-only writes**: Once a campaign leaves draft status, email-message updates return `409`, and so do campaign updates to supported fields other than `name` and `campaignGroupId`.
+- **Campaign audience**: Target a `mailingListId`, plus an `audienceSegmentId` or an inline `audienceFilter`. Setting a segment without a filter (or a filter without a segment) clears the other. If both are set, the filter replaces the segment's conditions.
 - **Campaign scheduling**: Use `scheduling.method` of `"now"` or `"schedule"`. `timestamp` is required and must be in the future when scheduling.
 - **Groups**: Campaign, transactional, and workflow groups cannot be named `"Unsorted"`, and the Unsorted group cannot be edited. Omit `campaignGroupId` or `workflowGroupId` on create to use the team's Unsorted group.
 - **Resource URLs**: Campaign, transactional, and workflow responses include a `url` field pointing at the object in the Loops app.

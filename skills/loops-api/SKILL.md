@@ -16,7 +16,7 @@ description: >
   backend code", "Loops webhook", or any Loops integration in an app or
   backend. Not for CLI or shell-only requests.
 metadata:
-  version: 1.9.1
+  version: 1.9.2
 ---
 
 # Loops API and SDK Skill
