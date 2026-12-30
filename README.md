@@ -34,11 +34,13 @@ Project-level installs are also supported. Omit `--global` if you want the skill
 
 ### Pin a release
 
-This repo is versioned with GitHub Releases. For stable installs, pin a release tag instead of installing from the default branch:
+This repo is versioned with GitHub Releases. For stable installs, pin a tag from the [releases page](https://github.com/loops-so/skills/releases) instead of installing from the default branch:
 
 ```bash
-npx skills add loops-so/skills#v1.0.0 --global
+npx skills add loops-so/skills#v0.2.0 --global
 ```
+
+A release does not include skills added after it. Install from the default branch to get every skill.
 
 ### Upgrading from unprefixed skill names
 
@@ -95,11 +97,9 @@ This repo currently ships:
 
 - six installable skills that auto-load when relevant
 - detailed reference files for API, SDK, CLI, LMX, and email-program guidance
+- a connection to the [Loops MCP server](https://loops.so/docs/mcp-server) in the Claude plugin
 
-This repo does not currently ship:
-
-- slash commands
-- MCP servers
+This repo does not ship separate slash command files.
 
 ## Available skills
 
@@ -231,12 +231,12 @@ Skill file: [skills/loops-lmx/SKILL.md](./skills/loops-lmx/SKILL.md)
 
 - This repo is maintained by Loops.
 - The Loops CLI has its own skill in this repo.
-- The Loops CLI itself is still pre-release and may change faster than the API and SDK docs.
+- The Loops CLI is below version 1.0, so commands and flags may change between releases. Run `loops agent-context` for the commands in the installed version.
 - The LMX skill tracks documented LMX behavior in the Loops editor and campaign editing API endpoints.
 
 ## Versioning and releases
 
-Loops skills are versioned as a single repo-level bundle with GitHub Releases and semver-style tags such as `v1.0.0`.
+Loops skills are versioned as a single repo-level bundle with GitHub Releases and semver-style tags such as `v0.2.0`.
 
 - Major releases include breaking install or behavior changes, such as renamed or removed skills. Release notes must include migration steps.
 - Minor releases add skills, broaden documented capabilities, or refresh substantial product behavior.
